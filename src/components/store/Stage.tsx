@@ -24,12 +24,41 @@ interface StageProps {
   onAdd: (wear: Wear, buyNow: boolean) => void;
 }
 
+interface Group {
+  id: string;
+  name: string;
+  wears: Wear[];
+}
+
+interface Tone {
+  ink: string;
+  bg: string;
+}
+
 const SCALE = [1, 0.74, 0.56, 0.44] as const;
 const FADE = [1, 0.95, 0.6, 0] as const;
 const BLUR = [0, 1, 2.5, 5] as const;
 const ZOOM = 2.1;
+const OTHER_ID = "__other";
+const ALL_ID = "__all";
 
 const fontOf = (w: Wear) => FONT_FAMILIES[resolveFontStyle(w.fontStyle, w.color)];
+
+/** First row: every wear together. Then one row per category, in the admin's order. Wears with no category go in "More". */
+function groupsOf(store: Store): Group[] {
+  const known = new Set(store.categories.map((c) => c.id));
+  const groups: Group[] = store.categories
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      wears: store.wears.filter((w) => w.categoryId === c.id),
+    }))
+    .filter((g) => g.wears.length > 0);
+  const rest = store.wears.filter((w) => !w.categoryId || !known.has(w.categoryId));
+  if (rest.length > 0) groups.push({ id: OTHER_ID, name: "More", wears: rest });
+  if (store.wears.length === 0) return groups;
+  return [{ id: ALL_ID, name: "All wears", wears: store.wears }, ...groups];
+}
 
 /** The wear's name in giant letters, sized to fill the width of its box. */
 function GhostName({ text, font, className, dir }: { text: string; font: string; className: string; dir: number }) {
@@ -75,12 +104,33 @@ function GhostName({ text, font, className, dir }: { text: string; font: string;
   );
 }
 
-export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAdd }: StageProps) {
-  const activeCat = store.categories.find((c) => c.id === cat);
-  const wears = useMemo(
-    () => (activeCat ? store.wears.filter((w) => w.categoryId === activeCat.id) : store.wears),
-    [store.wears, activeCat],
-  );
+interface RowProps {
+  group: Group;
+  catName: (wear: Wear) => string;
+  nextName: string | undefined;
+  openId: string | undefined;
+  isCurrent: boolean;
+  sectionRef: (el: HTMLElement | null) => void;
+  onOpen: (id: string | null) => void;
+  onAdd: (wear: Wear, buyNow: boolean) => void;
+  onNext: () => void;
+  onTone: (tone: Tone) => void;
+}
+
+/** One category: all its wears side by side, with the same line-up, name and detail view as before. */
+function Row({
+  group,
+  catName,
+  nextName,
+  openId,
+  isCurrent,
+  sectionRef,
+  onOpen,
+  onAdd,
+  onNext,
+  onTone,
+}: RowProps) {
+  const wears = group.wears;
   const openIndex = openId ? wears.findIndex((w) => w.id === openId) : -1;
   const [rawIndex, setIndex] = useState(0);
   const [dir, setDir] = useState(1);
@@ -119,21 +169,27 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && detail) close();
-      if (detail) return;
+      if (detail || !isCurrent) return;
       if (e.key === "ArrowRight") go(1);
       if (e.key === "ArrowLeft") go(-1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [detail, go, close]);
+  }, [detail, isCurrent, go, close]);
 
-  // Swipe and wheel move along the line-up; a drag must not also count as a tap.
+  // Swipe moves along this row; a drag must not also count as a tap. Moving up or down scrolls the page.
   const drag = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
   const lastWheel = useRef(0);
   const lineRef = useRef<HTMLDivElement>(null);
 
   const palette = useMemo(() => (active ? paletteFor(active.color) : null), [active]);
+
+  // The header and category chips take the colours of the row on screen.
+  useEffect(() => {
+    if (isCurrent && palette) onTone({ ink: palette.ink, bg: palette.bg });
+  }, [isCurrent, palette, onTone]);
+
   const stageStyle = (
     palette && active
       ? {
@@ -148,11 +204,12 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
   ) as CSSProperties;
 
   const selected = active && point !== null ? active.details[point] : undefined;
-  const category = (w: Wear) => store.categories.find((c) => c.id === w.categoryId)?.name ?? "Wear";
 
   return (
-    <main
-      className="stage relative h-dvh w-full touch-pan-y select-none overflow-hidden font-sans"
+    <section
+      ref={sectionRef}
+      aria-label={group.name}
+      className="stage relative isolate h-dvh w-full shrink-0 touch-pan-y select-none snap-start snap-always overflow-hidden font-sans"
       style={stageStyle}
       onPointerDown={(e) => {
         drag.current = { x: e.clientX, y: e.clientY };
@@ -192,11 +249,12 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
       }}
       onWheel={(e) => {
         if (detail) return;
-        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        // Only sideways scrolling moves the line-up; up and down scrolls to the next category.
+        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
         const now = Date.now();
-        if (Math.abs(delta) < 25 || now - lastWheel.current < 650) return;
+        if (Math.abs(e.deltaX) < 25 || now - lastWheel.current < 650) return;
         lastWheel.current = now;
-        go(delta > 0 ? 1 : -1);
+        go(e.deltaX > 0 ? 1 : -1);
       }}
     >
       {/* Giant name above the wears */}
@@ -228,60 +286,19 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
         )}
       </div>
 
-      {/* Header */}
-      <header className="absolute inset-x-0 top-0 z-40 flex h-14 items-center justify-between px-4 md:px-8">
-        <span className="text-sm font-extrabold tracking-[0.28em]">{BRAND}</span>
-        <button
-          type="button"
-          onClick={onBag}
-          aria-label={`Open bag, ${bagCount} items`}
-          className="flex h-9 items-center gap-2 rounded-full bg-stage-ink/15 px-3 text-xs font-bold backdrop-blur-md transition-colors hover:bg-stage-ink/25"
-        >
-          <ShoppingBag className="size-4" />
-          <span>{bagCount}</span>
-        </button>
-      </header>
-
-      {/* Category chips and headline, browsing only */}
+      {/* Category name and count, browsing only */}
       <div
         className={cn(
           "absolute inset-x-0 top-14 z-30 transition-opacity duration-500",
           detail && "pointer-events-none opacity-0",
         )}
       >
-        <nav
-          aria-label="Categories"
-          className="flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:px-8"
-        >
-          {[{ id: null as string | null, name: "All" }, ...store.categories].map((c) => {
-            const on = (c.id ?? undefined) === activeCat?.id;
-            return (
-              <button
-                key={c.id ?? "all"}
-                type="button"
-                aria-pressed={on}
-                onClick={() => {
-                  setIndex(0);
-                  onCat(c.id);
-                }}
-                className={cn(
-                  "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors",
-                  on ? "bg-stage-ink text-stage-bg" : "bg-stage-ink/12 hover:bg-stage-ink/22",
-                )}
-              >
-                {c.name}
-              </button>
-            );
-          })}
-        </nav>
-        <div className="px-4 pt-3 md:px-8">
+        <div className="px-4 pt-[3.25rem] md:px-8">
           <p className="text-xs font-medium opacity-75">
             {wears.length} {wears.length === 1 ? "wear" : "wears"} in the line-up
           </p>
           <h1 className="mt-0.5 text-[1.7rem] font-extrabold leading-[1.02] tracking-tight md:text-4xl">
-            Pick your
-            <br />
-            next layer.
+            {group.name}
           </h1>
         </div>
       </div>
@@ -411,7 +428,7 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
         >
           <div key={active.id} className="rise-in">
             <p className="text-[10px] font-bold uppercase tracking-[0.32em] opacity-70">
-              {category(active)}
+              {catName(active)}
             </p>
             <h2 className="mt-1 font-display text-2xl leading-tight md:text-3xl">{active.name}</h2>
             <p className="mt-1 text-base font-semibold opacity-90">{formatPrice(active.price)}</p>
@@ -448,14 +465,15 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
             </button>
           </div>
           <p className="mt-3 text-[11px] font-medium opacity-60">Swipe to browse · tap to open</p>
-        </div>
-      )}
-
-      {!active && (
-        <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
-          <p className="text-sm font-semibold opacity-80">
-            No wears here yet. Pick another category or check back soon.
-          </p>
+          {nextName && (
+            <button
+              type="button"
+              onClick={onNext}
+              className="mt-1 rounded-full px-2.5 py-1 text-[11px] font-bold opacity-75 transition-colors hover:bg-stage-ink/15"
+            >
+              ↓ {nextName}
+            </button>
+          )}
         </div>
       )}
 
@@ -477,7 +495,7 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
             <div className="flex items-end justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-[0.32em] opacity-70">
-                  {category(active)}
+                  {catName(active)}
                 </p>
                 <h2 className="truncate font-display text-2xl leading-tight md:text-3xl">
                   {active.name}
@@ -563,6 +581,146 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
           </section>
         </>
       )}
-    </main>
+    </section>
   );
 }
+
+export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAdd }: StageProps) {
+  const groups = useMemo(() => groupsOf(store), [store]);
+  const [current, setCurrent] = useState(0);
+  const [tone, setTone] = useState<Tone | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const rowEls = useRef<(HTMLElement | null)[]>([]);
+  const didInit = useRef(false);
+
+  const [openRow, setOpenRow] = useState<number | null>(null);
+  const catName = useCallback(
+    (w: Wear) => store.categories.find((c) => c.id === w.categoryId)?.name ?? "More",
+    [store.categories],
+  );
+
+  // A wear sits in the "All wears" row and in its own category row. The row it was tapped in stays open.
+  // A link straight to a wear opens it in its category row.
+  const holds = (i: number) => Boolean(openId) && Boolean(groups[i]?.wears.some((w) => w.id === openId));
+  const ownRow = groups.findIndex((g, i) => g.id !== ALL_ID && holds(i));
+  const anyRow = groups.findIndex((_, i) => holds(i));
+  const openGroup = !openId ? -1 : openRow !== null && holds(openRow) ? openRow : ownRow >= 0 ? ownRow : anyRow;
+  const detail = openGroup >= 0;
+
+  const scrollToRow = useCallback((i: number, smooth: boolean) => {
+    rowEls.current[i]?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+  }, []);
+
+  // Which category is on screen: the header and chips follow its colours.
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          const i = rowEls.current.indexOf(e.target as HTMLElement);
+          if (i >= 0) setCurrent(i);
+        }
+      },
+      { root, threshold: 0.6 },
+    );
+    rowEls.current.forEach((el) => {
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, [groups]);
+
+  // Opening the page on a link to a category or a wear scrolls straight to its row.
+  useEffect(() => {
+    if (didInit.current || groups.length === 0) return;
+    didInit.current = true;
+    const target = openGroup >= 0 ? openGroup : groups.findIndex((g) => g.id === cat);
+    if (target > 0) scrollToRow(target, false);
+  }, [groups, cat, openGroup, scrollToRow]);
+
+  const shellStyle = (tone ? { "--st-ink": tone.ink, "--st-bg": tone.bg } : {}) as CSSProperties;
+
+  return (
+    <main
+      className="stage relative h-dvh w-full select-none overflow-hidden font-sans"
+      style={shellStyle}
+    >
+      {/* Header */}
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-[60] flex h-14 items-center justify-between px-4 md:px-8">
+        <span className="text-sm font-extrabold tracking-[0.28em]">{BRAND}</span>
+        <button
+          type="button"
+          onClick={onBag}
+          aria-label={`Open bag, ${bagCount} items`}
+          className="pointer-events-auto flex h-9 items-center gap-2 rounded-full bg-stage-ink/15 px-3 text-xs font-bold backdrop-blur-md transition-colors hover:bg-stage-ink/25"
+        >
+          <ShoppingBag className="size-4" />
+          <span>{bagCount}</span>
+        </button>
+      </header>
+
+      {/* Category chips: jump to a row */}
+      <nav
+        aria-label="Categories"
+        className={cn(
+          "absolute inset-x-0 top-14 z-[55] flex gap-2 overflow-x-auto px-4 pb-2 transition-opacity duration-500 [scrollbar-width:none] md:px-8",
+          detail && "pointer-events-none opacity-0",
+        )}
+      >
+        {groups.map((g, i) => (
+          <button
+            key={g.id}
+            type="button"
+            aria-pressed={i === current}
+            onClick={() => {
+              scrollToRow(i, true);
+              onCat(g.id === OTHER_ID || g.id === ALL_ID ? null : g.id);
+            }}
+            className={cn(
+              "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors",
+              i === current ? "bg-stage-ink text-stage-bg" : "bg-stage-ink/12 hover:bg-stage-ink/22",
+            )}
+          >
+            {g.id === ALL_ID ? "All" : g.name}
+          </button>
+        ))}
+      </nav>
+
+      {/* One row per category, stacked top to bottom */}
+      <div
+        ref={scroller}
+        className={cn(
+          "h-dvh snap-y snap-mandatory overscroll-contain [scrollbar-width:none]",
+          detail ? "overflow-y-hidden" : "overflow-y-auto",
+        )}
+      >
+        {groups.map((g, i) => (
+          <Row
+            key={g.id}
+            group={g}
+            catName={catName}
+            nextName={groups[i + 1]?.name}
+            openId={openGroup === i ? openId : undefined}
+            isCurrent={i === current}
+            sectionRef={(el) => {
+              rowEls.current[i] = el;
+            }}
+            onOpen={(id) => {
+              setOpenRow(id ? i : null);
+              onOpen(id);
+            }}
+            onAdd={onAdd}
+            onNext={() => scrollToRow(i + 1, true)}
+            onTone={setTone}
+          />
+        ))}
+        {groups.length === 0 && (
+          <div className="flex h-dvh items-center justify-center px-6 text-center">
+            <p className="text-sm font-semibold opacity-80">No wears yet. Check back soon.</p>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+                  }

@@ -17,7 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { BRAND } from "@/lib/brand";
 
 const FONTS =
-  "https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Fredoka:wght@600&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@800&display=swap";
+  "https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=DM+Serif+Display&family=Fredoka:wght@600&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@800&display=swap";
 const DESCRIPTION = `${BRAND} — a walk-up line-up of wears. Swipe through, tap one, and see it up close.`;
 
 function NotFoundComponent() {

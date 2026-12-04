@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -90,9 +89,6 @@ export function BagSheet({ open, lines, onOpenChange, onQty }: BagSheetProps) {
           <Button className="w-full" disabled>
             Checkout coming soon
           </Button>
-          <Link to="/admin" className="block text-center text-xs text-muted-foreground underline-offset-4 hover:underline">
-            Store admin
-          </Link>
         </div>
       </SheetContent>
     </Sheet>

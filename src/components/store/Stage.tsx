@@ -35,7 +35,7 @@ interface Tone {
   bg: string;
 }
 
-const SCALE = [1, 0.74, 0.56, 0.44] as const;
+const SCALE = [1.08, 0.74, 0.56, 0.44] as const;
 const FADE = [1, 0.95, 0.6, 0] as const;
 const BLUR = [0, 1, 2.5, 5] as const;
 const ZOOM = 2.1;
@@ -99,6 +99,89 @@ function GhostName({ text, font, className, dir }: { text: string; font: string;
         style={{ fontFamily: font, fontSize: "17vw" }}
       >
         {text}
+      </span>
+    </div>
+  );
+}
+
+/** Round "Buy now" bar with three moving arrows. Swipe it to the right (or tap it) to buy. */
+function BuyPill({ onBuy, className }: { onBuy: () => void; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const start = useRef<{ x: number; moved: boolean } | null>(null);
+  const [fill, setFill] = useState("0px");
+  const [eased, setEased] = useState(false);
+
+  const finish = (dx: number, cancel: boolean) => {
+    const s = start.current;
+    start.current = null;
+    if (!s) return;
+    const width = ref.current?.clientWidth ?? 1;
+    const ok = !cancel && (s.moved ? dx > width * 0.5 : true);
+    setEased(true);
+    setFill(ok ? "100%" : "0px");
+    if (ok) {
+      onBuy();
+      window.setTimeout(() => {
+        setEased(false);
+        setFill("0px");
+      }, 600);
+    }
+  };
+
+  return (
+    <div
+      ref={ref}
+      role="button"
+      tabIndex={0}
+      aria-label="Buy now, swipe right"
+      className={cn(
+        "relative flex h-[52px] cursor-grab touch-pan-y items-center justify-center gap-3 overflow-hidden rounded-full bg-stage-ink text-[15px] font-extrabold tracking-wide text-stage-bg outline-hidden focus-visible:ring-3 focus-visible:ring-stage-ink/60",
+        className,
+      )}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        start.current = { x: e.clientX, moved: false };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        const s = start.current;
+        if (!s) return;
+        e.stopPropagation();
+        const raw = e.clientX - s.x;
+        if (Math.abs(raw) > 8) s.moved = true;
+        setEased(false);
+        setFill(`${Math.min(Math.max(0, raw), ref.current?.clientWidth ?? 0)}px`);
+      }}
+      onPointerUp={(e) => {
+        e.stopPropagation();
+        finish(start.current ? e.clientX - start.current.x : 0, false);
+      }}
+      onPointerCancel={(e) => {
+        e.stopPropagation();
+        finish(0, true);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onBuy();
+        }
+      }}
+    >
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 bg-stage-bg/30"
+        style={{ width: fill, transition: eased ? "width 250ms ease" : "none" }}
+      />
+      <span className="relative">Buy now</span>
+      <span className="relative flex items-center" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <ChevronRight
+            key={i}
+            strokeWidth={3}
+            className="buy-arrow -ml-[7px] size-[18px]"
+            style={{ animationDelay: `${i * 150}ms` }}
+          />
+        ))}
       </span>
     </div>
   );
@@ -310,7 +393,7 @@ function Row({
           "lineup absolute inset-x-0",
           detail
             ? "bottom-[52%] top-[19%] md:bottom-[7%] md:right-[420px] md:top-[23%]"
-            : "bottom-[29%] top-[36%] md:bottom-[24%] md:top-[38%]",
+            : "bottom-[33%] top-[22%] md:bottom-[24%] md:top-[38%]",
         )}
       >
         {wears.map((w, i) => {
@@ -326,7 +409,7 @@ function Row({
             opacity: hidden ? 0 : (FADE[d] ?? 0),
             filter: d === 0 ? "none" : `blur(${BLUR[d] ?? 8}px)`,
             zIndex: 10 - d,
-            width: `min(${detail ? 78 : 64}cqw, calc(${detail ? 100 : 94}cqh * ${w.imageRatio}))`,
+            width: `min(${detail ? 78 : 80}cqw, calc(${detail ? 100 : 100}cqh * ${w.imageRatio}))`,
             aspectRatio: String(w.imageRatio),
             pointerEvents: hidden || d === 3 ? "none" : "auto",
           } as CSSProperties;
@@ -433,7 +516,8 @@ function Row({
             <h2 className="mt-1 font-display text-2xl leading-tight md:text-3xl">{active.name}</h2>
             <p className="mt-1 text-base font-semibold opacity-90">{formatPrice(active.price)}</p>
           </div>
-          <div className="mt-4 flex items-center gap-4">
+          <BuyPill onBuy={() => onAdd(active, true)} className="mt-3.5 w-[min(86vw,360px)]" />
+          <div className="mt-3 flex items-center gap-4">
             <button
               type="button"
               aria-label="Previous wear"
@@ -560,13 +644,7 @@ function Row({
             </div>
 
             <div className="mt-3 grid gap-2">
-              <button
-                type="button"
-                onClick={() => onAdd(active, true)}
-                className="h-11 rounded-full border-2 border-stage-ink text-sm font-bold transition-colors hover:bg-stage-ink/10"
-              >
-                Buy now
-              </button>
+              <BuyPill onBuy={() => onAdd(active, true)} className="h-11 w-full" />
               <button
                 type="button"
                 onClick={() => onAdd(active, false)}
@@ -723,4 +801,4 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
       </div>
     </main>
   );
-                  }
+                          }

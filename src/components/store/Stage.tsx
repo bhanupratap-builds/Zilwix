@@ -199,13 +199,13 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
         go(delta > 0 ? 1 : -1);
       }}
     >
-      {/* Giant name behind the wears */}
+      {/* Giant name above the wears */}
       <div
         className={cn(
           "pointer-events-none absolute inset-x-[4%] transition-[top,height,transform] duration-700 ease-out",
           detail
-            ? "top-[9%] h-[30%] scale-110 md:right-[420px] md:top-[18%] md:h-[46%]"
-            : "top-[25%] h-[28%] md:top-[18%] md:h-[46%]",
+            ? "top-[9%] h-[9%] md:right-[420px] md:top-[9%] md:h-[12%]"
+            : "top-[25%] h-[10%] md:top-[22%] md:h-[14%]",
         )}
       >
         {shown.prev && shown.cur && (
@@ -292,8 +292,8 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
         className={cn(
           "lineup absolute inset-x-0",
           detail
-            ? "bottom-[52%] top-[8%] md:bottom-[7%] md:right-[420px] md:top-[9%]"
-            : "bottom-[29%] top-[27%] md:bottom-[24%] md:top-[19%]",
+            ? "bottom-[52%] top-[19%] md:bottom-[7%] md:right-[420px] md:top-[23%]"
+            : "bottom-[29%] top-[36%] md:bottom-[24%] md:top-[38%]",
         )}
       >
         {wears.map((w, i) => {
@@ -565,4 +565,4 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
       )}
     </main>
   );
-                   }
+}

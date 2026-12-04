@@ -30,6 +30,12 @@
  */
 
 @theme inline {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--st-font);
+  --color-stage-bg: var(--st-bg);
+  --color-stage-ink: var(--st-ink);
+  --color-stage-ghost: var(--st-ghost);
+  --color-stage-accent: var(--st-accent);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -74,14 +80,22 @@
 
 :root {
   --radius: 0.625rem;
+  /* Stage look: overwritten per wear from its colour (src/lib/palette.ts). */
+  --st-bg: oklch(0.55 0.02 60);
+  --st-glow: oklch(0.68 0.02 60);
+  --st-edge: oklch(0.44 0.02 60);
+  --st-ink: oklch(1 0 0);
+  --st-ghost: oklch(1 0 0 / 35%);
+  --st-accent: oklch(0.68 0.21 38);
+  --st-font: "Archivo Black", "Arial Black", sans-serif;
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.129 0.042 264.695);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
+  --primary: oklch(0.2 0.01 60);
+  --primary-foreground: oklch(0.985 0.005 80);
   --secondary: oklch(0.968 0.007 247.896);
   --secondary-foreground: oklch(0.208 0.042 265.755);
   --muted: oklch(0.968 0.007 247.896);
@@ -152,5 +166,131 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+  }
+}
+
+/* Registered so the stage colours can cross-fade when the wear in focus changes. */
+@property --st-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8a8580;
+}
+@property --st-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #a9a49f;
+}
+@property --st-edge {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #6b6661;
+}
+@property --st-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --st-ghost {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff59;
+}
+
+.stage {
+  background: radial-gradient(
+    120% 72% at 50% 40%,
+    var(--st-glow) 0%,
+    var(--st-bg) 46%,
+    var(--st-edge) 100%
+  );
+  color: var(--st-ink);
+  transition:
+    --st-bg 900ms ease,
+    --st-glow 900ms ease,
+    --st-edge 900ms ease,
+    --st-ink 500ms ease,
+    --st-ghost 900ms ease;
+}
+
+.lineup {
+  container-type: size;
+  --step: min(46cqw, 300px);
+  transition:
+    top 800ms cubic-bezier(0.22, 1, 0.36, 1),
+    bottom 800ms cubic-bezier(0.22, 1, 0.36, 1),
+    right 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lineup-item {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform-origin: 50% 100%;
+  transform: translateX(-50%) translateX(calc(var(--o) * var(--step))) scale(var(--s));
+  transition:
+    transform 800ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 600ms ease,
+    filter 600ms ease,
+    width 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lineup-zoom {
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ghost-in {
+  animation: ghost-in 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ghost-out {
+  animation: ghost-out 600ms cubic-bezier(0.55, 0, 0.8, 0.3) both;
+}
+@keyframes ghost-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--dir) * 55%));
+    clip-path: inset(calc(var(--dir) * 60%) 0 calc(var(--dir) * -60%) 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(-20% 0 -20% 0);
+  }
+}
+@keyframes ghost-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--dir) * -55%));
+  }
+}
+
+.rise-in {
+  animation: rise-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage,
+  .lineup,
+  .lineup-item,
+  .lineup-zoom {
+    transition-duration: 1ms;
+  }
+  .ghost-in,
+  .ghost-out,
+  .rise-in {
+    animation-duration: 1ms;
   }
 }

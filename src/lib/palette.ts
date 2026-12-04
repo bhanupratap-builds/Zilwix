@@ -3,11 +3,19 @@
 export type FontStyle = "bold" | "elegant" | "sport" | "soft";
 export const FONT_STYLES: FontStyle[] = ["bold", "elegant", "sport", "soft"];
 
+// DM Serif Display is used for every wear's lettering.
+// To go back to a different font per wear, put the old lines below back into FONT_FAMILIES:
+//   bold: '"Archivo Black", "Arial Black", sans-serif',
+//   elegant: '"Playfair Display", Georgia, serif',
+//   sport: '"Anton", Impact, sans-serif',
+//   soft: '"Fredoka", "Trebuchet MS", sans-serif',
+const DM_SERIF = '"DM Serif Display", Georgia, serif';
+
 export const FONT_FAMILIES: Record<FontStyle, string> = {
-  bold: '"Archivo Black", "Arial Black", sans-serif',
-  elegant: '"Playfair Display", Georgia, serif',
-  sport: '"Anton", Impact, sans-serif',
-  soft: '"Fredoka", "Trebuchet MS", sans-serif',
+  bold: DM_SERIF,
+  elegant: DM_SERIF,
+  sport: DM_SERIF,
+  soft: DM_SERIF,
 };
 
 export interface Palette {

@@ -26,7 +26,7 @@ interface StageProps {
 
 const SCALE = [1, 0.74, 0.56, 0.44] as const;
 const FADE = [1, 0.95, 0.6, 0] as const;
-const BLUR = [0, 1.5, 4, 8] as const;
+const BLUR = [0, 1, 2.5, 5] as const;
 const ZOOM = 2.1;
 
 const fontOf = (w: Wear) => FONT_FAMILIES[resolveFontStyle(w.fontStyle, w.color)];
@@ -131,6 +131,7 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
   const drag = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
   const lastWheel = useRef(0);
+  const lineRef = useRef<HTMLDivElement>(null);
 
   const palette = useMemo(() => (active ? paletteFor(active.color) : null), [active]);
   const stageStyle = (
@@ -157,9 +158,24 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
         drag.current = { x: e.clientX, y: e.clientY };
         dragged.current = false;
       }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        const el = lineRef.current;
+        if (!d || detail || !el) return;
+        let dx = e.clientX - d.x;
+        const dy = e.clientY - d.y;
+        if (!dragged.current && (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy))) return;
+        dragged.current = true;
+        // Rubber-band at the first and last wear.
+        if ((dx > 0 && index === 0) || (dx < 0 && index === wears.length - 1)) dx *= 0.3;
+        el.classList.add("dragging");
+        el.style.setProperty("--drag", `${dx}px`);
+      }}
       onPointerUp={(e) => {
         const d = drag.current;
         drag.current = null;
+        lineRef.current?.classList.remove("dragging");
+        lineRef.current?.style.setProperty("--drag", "0px");
         if (!d || detail) return;
         const dx = e.clientX - d.x;
         const dy = e.clientY - d.y;
@@ -167,6 +183,12 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
           dragged.current = true;
           go(dx < 0 ? 1 : -1);
         }
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+        dragged.current = false;
+        lineRef.current?.classList.remove("dragging");
+        lineRef.current?.style.setProperty("--drag", "0px");
       }}
       onWheel={(e) => {
         if (detail) return;
@@ -266,6 +288,7 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
 
       {/* The line-up */}
       <div
+        ref={lineRef}
         className={cn(
           "lineup absolute inset-x-0",
           detail
@@ -294,7 +317,7 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
             <div key={w.id} className="lineup-item" style={style}>
               <div
                 aria-hidden="true"
-                className="absolute inset-x-[8%] -bottom-[3%] h-[7%] rounded-[50%] bg-stage-ink/0 shadow-[0_0_40px_18px_rgb(0_0_0/0.18)] transition-opacity duration-500"
+                className="absolute inset-x-[4%] -bottom-[4%] h-[9%] rounded-[50%] bg-[radial-gradient(closest-side,rgb(0_0_0/0.3),transparent)] transition-opacity duration-500"
                 style={{ opacity: zoomed ? 0 : 1 }}
               />
               <div
@@ -328,7 +351,7 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
                     alt={w.name}
                     draggable={false}
                     fetchPriority={i === 0 ? "high" : "low"}
-                    className="size-full object-contain drop-shadow-[0_18px_30px_rgb(0_0_0/0.22)]"
+                    className="size-full object-contain"
                   />
                 </button>
                 {isActive &&
@@ -542,4 +565,4 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
       )}
     </main>
   );
-}
+                   }

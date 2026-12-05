@@ -6,13 +6,28 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Settings, ShoppingBag, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  House,
+  Search,
+  Settings,
+  Share2,
+  ShoppingBag,
+  X,
+} from "lucide-react";
+import { toast } from "sonner";
+import { buyUrl } from "@/lib/links";
 import { BRAND, formatPrice } from "@/lib/brand";
 import { FONT_FAMILIES, paletteFor, resolveFontStyle } from "@/lib/palette";
 import type { Store, Wear } from "@/lib/wears";
 import { cn } from "@/lib/utils";
+
+export type View = "home" | "wish" | "search";
 
 interface StageProps {
   store: Store;
@@ -21,10 +36,20 @@ interface StageProps {
   bagCount: number;
   /** Shows the owner a shortcut to the store manager. */
   isAdmin: boolean;
+  bagOpen: boolean;
+  /** Ids of the wears saved to the wishlist. */
+  wished: string[];
+  query: string;
+  view: View;
+  /** The Wishlist or Search page, drawn over the line-up. */
+  panel: ReactNode;
   onCat: (id: string | null) => void;
   onOpen: (id: string | null) => void;
   onBag: () => void;
   onAdd: (wear: Wear, buyNow: boolean) => void;
+  onWish: (id: string) => void;
+  onQuery: (q: string) => void;
+  onView: (v: View) => void;
 }
 
 interface Group {
@@ -47,6 +72,59 @@ const ALL_ID = "__all";
 
 const fontOf = (w: Wear) => FONT_FAMILIES[resolveFontStyle(w.fontStyle, w.color)];
 
+/** The wear's own colour, a little darker so text stays readable on white. */
+const wearInk = (color: string) => `color-mix(in srgb, ${color} 82%, #000)`;
+
+/** Native share sheet when there is one, otherwise the link is copied. */
+async function shareWear(w: Wear) {
+  const url = `${window.location.origin}${window.location.pathname}?wear=${encodeURIComponent(w.id)}`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: `${w.name} — ${BRAND}`, text: `Check out ${w.name} on ${BRAND}`, url });
+      return;
+    }
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.success("Link copied");
+  } catch {
+    toast(url);
+  }
+}
+
+/** Heart and share buttons for one wear. */
+function WearActions({
+  wear,
+  wished,
+  onWish,
+}: {
+  wear: Wear;
+  wished: string[];
+  onWish: (id: string) => void;
+}) {
+  const on = wished.includes(wear.id);
+  const btn =
+    "flex size-8 items-center justify-center rounded-full bg-stage-ink/15 transition hover:bg-stage-ink/25";
+  return (
+    <span className="inline-flex items-center gap-2">
+      <button
+        type="button"
+        aria-label={on ? `Remove ${wear.name} from wishlist` : `Save ${wear.name} to wishlist`}
+        aria-pressed={on}
+        onClick={() => onWish(wear.id)}
+        className={btn}
+      >
+        <Heart className={cn("size-4", on && "fill-current")} />
+      </button>
+      <button type="button" aria-label={`Share ${wear.name}`} onClick={() => void shareWear(wear)} className={btn}>
+        <Share2 className="size-4" />
+      </button>
+    </span>
+  );
+}
+
 /** First row: every wear together. Then one row per category, in the admin's order. Wears with no category go in "More". */
 function groupsOf(store: Store): Group[] {
   const known = new Set(store.categories.map((c) => c.id));
@@ -64,17 +142,7 @@ function groupsOf(store: Store): Group[] {
 }
 
 /** The wear's name in giant letters, sized to fill the width of its box. */
-function GhostName({
-  text,
-  font,
-  className,
-  dir,
-}: {
-  text: string;
-  font: string;
-  className: string;
-  dir: number;
-}) {
+function GhostName({ text, font, className, dir }: { text: string; font: string; className: string; dir: number }) {
   const box = useRef<HTMLDivElement>(null);
   const span = useRef<HTMLSpanElement>(null);
 
@@ -117,27 +185,35 @@ function GhostName({
   );
 }
 
-/** Round "Buy now" bar with three moving arrows. Swipe it to the right (or tap it) to buy. */
-function BuyPill({ onBuy, className }: { onBuy: () => void; className?: string }) {
+/** White "Buy now" capsule. Swipe it all the way to the right to open the store; a tap only shows a hint. */
+function BuyPill({
+  onBuy,
+  color,
+  className,
+}: {
+  onBuy: () => void;
+  color: string;
+  className?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; moved: boolean } | null>(null);
-  const [fill, setFill] = useState("0px");
+  const [dx, setDx] = useState(0);
   const [eased, setEased] = useState(false);
 
-  const finish = (dx: number, cancel: boolean) => {
+  const finish = (raw: number, cancel: boolean) => {
     const s = start.current;
     start.current = null;
     if (!s) return;
     const width = ref.current?.clientWidth ?? 1;
-    const ok = !cancel && (s.moved ? dx > width * 0.5 : true);
+    const full = !cancel && s.moved && raw >= width * 0.9;
     setEased(true);
-    setFill(ok ? "100%" : "0px");
-    if (ok) {
+    if (full) {
+      setDx(width);
       onBuy();
-      window.setTimeout(() => {
-        setEased(false);
-        setFill("0px");
-      }, 600);
+      window.setTimeout(() => setDx(0), 700);
+    } else {
+      setDx(0);
+      if (!cancel && !s.moved) toast("Swipe all the way right to buy");
     }
   };
 
@@ -148,9 +224,10 @@ function BuyPill({ onBuy, className }: { onBuy: () => void; className?: string }
       tabIndex={0}
       aria-label="Buy now, swipe right"
       className={cn(
-        "relative flex h-[52px] cursor-grab touch-pan-y items-center justify-center gap-3 overflow-hidden rounded-full bg-stage-ink text-[15px] font-extrabold tracking-wide text-stage-bg outline-hidden focus-visible:ring-3 focus-visible:ring-stage-ink/60",
+        "relative flex h-[52px] cursor-grab touch-pan-y items-center justify-center gap-3 overflow-hidden rounded-full bg-white text-[15px] font-extrabold tracking-wide shadow-lg outline-hidden focus-visible:ring-3 focus-visible:ring-stage-ink/60",
         className,
       )}
+      style={{ color: wearInk(color) }}
       onPointerDown={(e) => {
         e.stopPropagation();
         start.current = { x: e.clientX, moved: false };
@@ -163,7 +240,7 @@ function BuyPill({ onBuy, className }: { onBuy: () => void; className?: string }
         const raw = e.clientX - s.x;
         if (Math.abs(raw) > 8) s.moved = true;
         setEased(false);
-        setFill(`${Math.min(Math.max(0, raw), ref.current?.clientWidth ?? 0)}px`);
+        setDx(Math.min(Math.max(0, raw), ref.current?.clientWidth ?? 0));
       }}
       onPointerUp={(e) => {
         e.stopPropagation();
@@ -182,16 +259,20 @@ function BuyPill({ onBuy, className }: { onBuy: () => void; className?: string }
     >
       <span
         aria-hidden="true"
-        className="absolute inset-y-0 left-0 bg-stage-bg/30"
-        style={{ width: fill, transition: eased ? "width 250ms ease" : "none" }}
+        className="absolute inset-y-0 left-0 bg-black/8"
+        style={{ width: dx > 0 ? dx + 28 : 0, transition: eased ? "width 250ms ease" : "none" }}
       />
       <span className="relative">Buy now</span>
-      <span className="relative flex items-center" aria-hidden="true">
+      <span
+        className="relative flex items-center"
+        aria-hidden="true"
+        style={{ transform: `translateX(${dx}px)`, transition: eased ? "transform 250ms ease" : "none" }}
+      >
         {[0, 1, 2].map((i) => (
           <ChevronRight
             key={i}
             strokeWidth={3}
-            className="buy-arrow -ml-[7px] size-[18px]"
+            className={cn("buy-arrow size-[16px]", i > 0 && "-ml-[6px]")}
             style={{ animationDelay: `${i * 150}ms` }}
           />
         ))}
@@ -208,7 +289,9 @@ interface RowProps {
   isCurrent: boolean;
   sectionRef: (el: HTMLElement | null) => void;
   onOpen: (id: string | null) => void;
+  wished: string[];
   onAdd: (wear: Wear, buyNow: boolean) => void;
+  onWish: (id: string) => void;
   onNext: () => void;
   onTone: (tone: Tone) => void;
 }
@@ -222,7 +305,9 @@ function Row({
   isCurrent,
   sectionRef,
   onOpen,
+  wished,
   onAdd,
+  onWish,
   onNext,
   onTone,
 }: RowProps) {
@@ -251,9 +336,7 @@ function Row({
     (step: number) => {
       if (wears.length === 0) return;
       setDir(step >= 0 ? 1 : -1);
-      setIndex((i) =>
-        Math.min(wears.length - 1, Math.max(0, Math.min(i, wears.length - 1) + step)),
-      );
+      setIndex((i) => Math.min(wears.length - 1, Math.max(0, Math.min(i, wears.length - 1) + step)));
     },
     [wears.length],
   );
@@ -391,7 +474,7 @@ function Row({
           detail && "pointer-events-none opacity-0",
         )}
       >
-        <div className="px-4 pt-[3.25rem] md:px-8">
+        <div className="px-4 pt-[5.5rem] md:px-8">
           <p className="text-xs font-medium opacity-75">
             {wears.length} {wears.length === 1 ? "wear" : "wears"} in the line-up
           </p>
@@ -408,7 +491,7 @@ function Row({
           "lineup absolute inset-x-0",
           detail
             ? "bottom-[52%] top-[19%] md:bottom-[7%] md:right-[420px] md:top-[23%]"
-            : "bottom-[33%] top-[22%] md:bottom-[24%] md:top-[38%]",
+            : "bottom-[38%] top-[27%] md:bottom-[24%] md:top-[38%]",
         )}
       >
         {wears.map((w, i) => {
@@ -520,7 +603,7 @@ function Row({
       {active && (
         <div
           className={cn(
-            "absolute inset-x-0 bottom-0 z-30 flex flex-col items-center px-4 pb-6 text-center transition-all duration-500 md:pb-8",
+            "absolute inset-x-0 bottom-0 z-30 flex flex-col items-center px-4 pb-24 text-center transition-all duration-500 md:pb-24",
             detail && "pointer-events-none translate-y-6 opacity-0",
           )}
         >
@@ -529,9 +612,16 @@ function Row({
               {catName(active)}
             </p>
             <h2 className="mt-1 font-display text-2xl leading-tight md:text-3xl">{active.name}</h2>
-            <p className="mt-1 text-base font-semibold opacity-90">{formatPrice(active.price)}</p>
+            <div className="mt-1 flex items-center justify-center gap-2">
+              <p className="text-base font-semibold opacity-90">{formatPrice(active.price)}</p>
+              <WearActions wear={active} wished={wished} onWish={onWish} />
+            </div>
           </div>
-          <BuyPill onBuy={() => onAdd(active, true)} className="mt-3.5 w-[min(86vw,360px)]" />
+          <BuyPill
+            onBuy={() => window.open(buyUrl(active), "_blank", "noopener,noreferrer")}
+            color={active.color}
+            className="mt-3.5 w-[min(86vw,360px)]"
+          />
           <div className="mt-3 flex items-center gap-4">
             <button
               type="button"
@@ -600,7 +690,10 @@ function Row({
                   {active.name}
                 </h2>
               </div>
-              <p className="shrink-0 text-xl font-bold">{formatPrice(active.price)}</p>
+              <div className="flex shrink-0 items-center gap-2">
+                <p className="text-xl font-bold">{formatPrice(active.price)}</p>
+                <WearActions wear={active} wished={wished} onWish={onWish} />
+              </div>
             </div>
 
             <div role="tablist" className="mt-3 grid grid-cols-2 rounded-full bg-stage-ink/12 p-1">
@@ -658,17 +751,19 @@ function Row({
               )}
             </div>
 
-            <div className="mt-3 grid gap-2">
-              <BuyPill onBuy={() => onAdd(active, true)} className="h-11 w-full" />
+            <div className="mt-3 grid justify-items-center gap-2">
+              <BuyPill
+                onBuy={() => window.open(buyUrl(active), "_blank", "noopener,noreferrer")}
+                color={active.color}
+                className="h-12 w-[min(90%,320px)]"
+              />
               <button
                 type="button"
                 onClick={() => onAdd(active, false)}
-                className="flex h-11 items-center justify-between rounded-full bg-stage-ink pl-5 pr-1.5 text-sm font-bold text-stage-bg transition-opacity hover:opacity-90"
+                className="flex h-12 w-[min(90%,320px)] items-center justify-center rounded-full bg-white text-[15px] font-bold shadow-lg transition-opacity hover:opacity-90"
+                style={{ color: wearInk(active.color) }}
               >
-                <span>Add to bag</span>
-                <span className="rounded-full bg-stage-bg px-3 py-1.5 text-xs text-stage-ink">
-                  {formatPrice(active.price)}
-                </span>
+                Add to bag
               </button>
             </div>
           </section>
@@ -684,12 +779,27 @@ export function Stage({
   openId,
   bagCount,
   isAdmin,
+  bagOpen,
+  wished,
+  query,
+  view,
+  panel,
   onCat,
   onOpen,
   onBag,
   onAdd,
+  onWish,
+  onQuery,
+  onView,
 }: StageProps) {
-  const groups = useMemo(() => groupsOf(store), [store]);
+  // The home search bar narrows every row by wear name or category.
+  const q = query.trim().toLowerCase();
+  const shownStore = useMemo(() => {
+    if (!q) return store;
+    const catOf = (w: Wear) => store.categories.find((c) => c.id === w.categoryId)?.name ?? "More";
+    return { ...store, wears: store.wears.filter((w) => `${w.name} ${catOf(w)}`.toLowerCase().includes(q)) };
+  }, [store, q]);
+  const groups = useMemo(() => groupsOf(shownStore), [shownStore]);
   const [current, setCurrent] = useState(0);
   const [tone, setTone] = useState<Tone | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -750,6 +860,12 @@ export function Stage({
   }, [groups, cat, openGroup, scrollToRow]);
 
   const shellStyle = (tone ? { "--st-ink": tone.ink, "--st-bg": tone.bg } : {}) as CSSProperties;
+  const barInk = wearInk(tone?.bg ?? "#111111");
+  const barItems: { id: View; label: string; Icon: typeof House }[] = [
+    { id: "home", label: "Home", Icon: House },
+    { id: "wish", label: "Wishlist", Icon: Heart },
+    { id: "search", label: "Search", Icon: Search },
+  ];
 
   return (
     <main
@@ -810,6 +926,28 @@ export function Stage({
         ))}
       </nav>
 
+      {/* Search bar on the home screen */}
+      <div
+        className={cn(
+          "absolute inset-x-0 top-[6.25rem] z-[55] px-4 transition-opacity duration-500 md:px-8",
+          detail && "pointer-events-none opacity-0",
+        )}
+      >
+        <label className="flex h-9 items-center gap-2 rounded-full bg-stage-ink/14 px-3.5">
+          <Search className="size-4 shrink-0 opacity-70" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => onQuery(e.target.value)}
+            onPointerDown={(e) => e.stopPropagation()}
+            placeholder="Search wears"
+            aria-label="Search wears"
+            autoComplete="off"
+            className="min-w-0 flex-1 bg-transparent text-sm outline-hidden placeholder:text-stage-ink/60"
+          />
+        </label>
+      </div>
+
       {/* One row per category, stacked top to bottom */}
       <div
         ref={scroller}
@@ -833,17 +971,59 @@ export function Stage({
               setOpenRow(id ? i : null);
               onOpen(id);
             }}
+            wished={wished}
             onAdd={onAdd}
+            onWish={onWish}
             onNext={() => scrollToRow(i + 1, true)}
             onTone={setTone}
           />
         ))}
         {groups.length === 0 && (
           <div className="flex h-dvh items-center justify-center px-6 text-center">
-            <p className="text-sm font-semibold opacity-80">No wears yet. Check back soon.</p>
+            <p className="text-sm font-semibold opacity-80">
+              {q ? "No wears match your search." : "No wears yet. Check back soon."}
+            </p>
           </div>
         )}
       </div>
+
+      {/* Wishlist or Search page, drawn over the line-up */}
+      {panel}
+
+      {/* Bottom bar: Home, Wishlist, Search */}
+      <nav
+        aria-label="Main"
+        className={cn(
+          "absolute bottom-3 left-1/2 z-[65] flex h-[52px] w-[min(86vw,360px)] -translate-x-1/2 items-center justify-around rounded-full bg-white shadow-lg",
+          (detail || bagOpen) && "hidden",
+        )}
+        style={{ color: barInk }}
+      >
+        {barItems.map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            aria-label={label}
+            aria-current={view === id ? "page" : undefined}
+            onClick={() => {
+              if (id === "home") {
+                onQuery("");
+                onCat(null);
+                onView("home");
+                scrollToRow(0, true);
+              } else {
+                onView(view === id ? "home" : id);
+              }
+            }}
+            className={cn(
+              "flex h-10 w-24 items-center justify-center rounded-full transition-colors",
+              view === id ? "bg-black/8" : "opacity-60",
+            )}
+          >
+            <Icon className="size-6" />
+          </button>
+        ))}
+      </nav>
     </main>
   );
 }

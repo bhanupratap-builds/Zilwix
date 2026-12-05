@@ -200,12 +200,15 @@ function BuyPill({
   const [dx, setDx] = useState(0);
   const [eased, setEased] = useState(false);
 
+  const hint = () => toast("Swipe all the way right to buy");
+
   const finish = (raw: number, cancel: boolean) => {
     const s = start.current;
     start.current = null;
     if (!s) return;
-    const width = ref.current?.clientWidth ?? 1;
-    const full = !cancel && s.moved && raw >= width * 0.9;
+    const width = ref.current?.clientWidth ?? 0;
+    // Only a real drag that reached the far end counts. A tap never does.
+    const full = !cancel && s.moved && width > 0 && raw >= width * 0.9;
     setEased(true);
     if (full) {
       setDx(width);
@@ -213,7 +216,7 @@ function BuyPill({
       window.setTimeout(() => setDx(0), 700);
     } else {
       setDx(0);
-      if (!cancel && !s.moved) toast("Swipe all the way right to buy");
+      if (!cancel && !s.moved) hint();
     }
   };
 
@@ -228,6 +231,7 @@ function BuyPill({
         className,
       )}
       style={{ color: wearInk(color) }}
+      onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => {
         e.stopPropagation();
         start.current = { x: e.clientX, moved: false };
@@ -238,7 +242,7 @@ function BuyPill({
         if (!s) return;
         e.stopPropagation();
         const raw = e.clientX - s.x;
-        if (Math.abs(raw) > 8) s.moved = true;
+        if (Math.abs(raw) > 12) s.moved = true;
         setEased(false);
         setDx(Math.min(Math.max(0, raw), ref.current?.clientWidth ?? 0));
       }}
@@ -253,7 +257,7 @@ function BuyPill({
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onBuy();
+          hint();
         }
       }}
     >
@@ -1026,4 +1030,4 @@ export function Stage({
       </nav>
     </main>
   );
-}
+      }

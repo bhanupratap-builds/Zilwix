@@ -94,6 +94,17 @@ async function shareWear(w: Wear) {
   }
 }
 
+/** Opens the store link in a new tab. On a phone this hands over to the store's own app. */
+function openStore(url: string) {
+  const a = document.createElement("a");
+  a.href = url;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
 /** Heart and share buttons for one wear. */
 function WearActions({
   wear,
@@ -185,7 +196,7 @@ function GhostName({ text, font, className, dir }: { text: string; font: string;
   );
 }
 
-/** White "Buy now" capsule. Swipe it all the way to the right to open the store; a tap only shows a hint. */
+/** White "Buy now" capsule. Swipe it at least halfway to the right to open the store; a tap only shows a hint. */
 function BuyPill({
   onBuy,
   color,
@@ -200,15 +211,15 @@ function BuyPill({
   const [dx, setDx] = useState(0);
   const [eased, setEased] = useState(false);
 
-  const hint = () => toast("Swipe all the way right to buy");
+  const hint = () => toast("Swipe right to buy");
 
   const finish = (raw: number, cancel: boolean) => {
     const s = start.current;
     start.current = null;
     if (!s) return;
     const width = ref.current?.clientWidth ?? 0;
-    // Only a real drag that reached the far end counts. A tap never does.
-    const full = !cancel && s.moved && width > 0 && raw >= width * 0.9;
+    // Only a real drag that reached halfway counts. A tap never does.
+    const full = !cancel && s.moved && width > 0 && raw >= width * 0.5;
     setEased(true);
     if (full) {
       setDx(width);
@@ -622,7 +633,7 @@ function Row({
             </div>
           </div>
           <BuyPill
-            onBuy={() => window.open(buyUrl(active), "_blank", "noopener,noreferrer")}
+            onBuy={() => openStore(buyUrl(active))}
             color={active.color}
             className="mt-3.5 w-[min(86vw,360px)]"
           />
@@ -757,7 +768,7 @@ function Row({
 
             <div className="mt-3 grid justify-items-center gap-2">
               <BuyPill
-                onBuy={() => window.open(buyUrl(active), "_blank", "noopener,noreferrer")}
+                onBuy={() => openStore(buyUrl(active))}
                 color={active.color}
                 className="h-12 w-[min(90%,320px)]"
               />
@@ -1030,4 +1041,4 @@ export function Stage({
       </nav>
     </main>
   );
-      }
+          }

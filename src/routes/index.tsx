@@ -1,9 +1,10 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, type ErrorComponentProps } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { BagSheet, type BagLine } from "@/components/store/BagSheet";
 import { Stage } from "@/components/store/Stage";
+import { adminQuery } from "@/lib/admin";
 import { BRAND } from "@/lib/brand";
 import { storeQuery, type Wear } from "@/lib/wears";
 
@@ -48,6 +49,8 @@ function StoreError({ error }: ErrorComponentProps) {
 
 function Index() {
   const { data: store } = useSuspenseQuery(storeQuery);
+  // Browser-only check; the server never knows who is signed in.
+  const { data: isAdmin = false } = useQuery(adminQuery);
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const [bag, setBag] = useState<BagLine[]>([]);
@@ -101,6 +104,7 @@ function Index() {
         cat={search.cat}
         openId={search.wear}
         bagCount={bag.reduce((n, l) => n + l.qty, 0)}
+        isAdmin={isAdmin}
         onCat={onCat}
         onOpen={onOpen}
         onBag={() => setBagOpen(true)}

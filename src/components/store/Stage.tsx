@@ -7,7 +7,8 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { ChevronLeft, ChevronRight, ShoppingBag, X } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ChevronLeft, ChevronRight, Settings, ShoppingBag, X } from "lucide-react";
 import { BRAND, formatPrice } from "@/lib/brand";
 import { FONT_FAMILIES, paletteFor, resolveFontStyle } from "@/lib/palette";
 import type { Store, Wear } from "@/lib/wears";
@@ -18,6 +19,8 @@ interface StageProps {
   cat: string | undefined;
   openId: string | undefined;
   bagCount: number;
+  /** Shows the owner a shortcut to the store manager. */
+  isAdmin: boolean;
   onCat: (id: string | null) => void;
   onOpen: (id: string | null) => void;
   onBag: () => void;
@@ -61,7 +64,17 @@ function groupsOf(store: Store): Group[] {
 }
 
 /** The wear's name in giant letters, sized to fill the width of its box. */
-function GhostName({ text, font, className, dir }: { text: string; font: string; className: string; dir: number }) {
+function GhostName({
+  text,
+  font,
+  className,
+  dir,
+}: {
+  text: string;
+  font: string;
+  className: string;
+  dir: number;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const span = useRef<HTMLSpanElement>(null);
 
@@ -238,7 +251,9 @@ function Row({
     (step: number) => {
       if (wears.length === 0) return;
       setDir(step >= 0 ? 1 : -1);
-      setIndex((i) => Math.min(wears.length - 1, Math.max(0, Math.min(i, wears.length - 1) + step)));
+      setIndex((i) =>
+        Math.min(wears.length - 1, Math.max(0, Math.min(i, wears.length - 1) + step)),
+      );
     },
     [wears.length],
   );
@@ -663,7 +678,17 @@ function Row({
   );
 }
 
-export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAdd }: StageProps) {
+export function Stage({
+  store,
+  cat,
+  openId,
+  bagCount,
+  isAdmin,
+  onCat,
+  onOpen,
+  onBag,
+  onAdd,
+}: StageProps) {
   const groups = useMemo(() => groupsOf(store), [store]);
   const [current, setCurrent] = useState(0);
   const [tone, setTone] = useState<Tone | null>(null);
@@ -679,10 +704,17 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
 
   // A wear sits in the "All wears" row and in its own category row. The row it was tapped in stays open.
   // A link straight to a wear opens it in its category row.
-  const holds = (i: number) => Boolean(openId) && Boolean(groups[i]?.wears.some((w) => w.id === openId));
+  const holds = (i: number) =>
+    Boolean(openId) && Boolean(groups[i]?.wears.some((w) => w.id === openId));
   const ownRow = groups.findIndex((g, i) => g.id !== ALL_ID && holds(i));
   const anyRow = groups.findIndex((_, i) => holds(i));
-  const openGroup = !openId ? -1 : openRow !== null && holds(openRow) ? openRow : ownRow >= 0 ? ownRow : anyRow;
+  const openGroup = !openId
+    ? -1
+    : openRow !== null && holds(openRow)
+      ? openRow
+      : ownRow >= 0
+        ? ownRow
+        : anyRow;
   const detail = openGroup >= 0;
 
   const scrollToRow = useCallback((i: number, smooth: boolean) => {
@@ -727,15 +759,26 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
       {/* Header */}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-[60] flex h-14 items-center justify-between px-4 md:px-8">
         <span className="text-sm font-extrabold tracking-[0.28em]">{BRAND}</span>
-        <button
-          type="button"
-          onClick={onBag}
-          aria-label={`Open bag, ${bagCount} items`}
-          className="pointer-events-auto flex h-9 items-center gap-2 rounded-full bg-stage-ink/15 px-3 text-xs font-bold backdrop-blur-md transition-colors hover:bg-stage-ink/25"
-        >
-          <ShoppingBag className="size-4" />
-          <span>{bagCount}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className="pointer-events-auto flex h-9 items-center gap-2 rounded-full bg-stage-ink/15 px-3 text-xs font-bold backdrop-blur-md transition-colors hover:bg-stage-ink/25"
+            >
+              <Settings className="size-4" />
+              Manage
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={onBag}
+            aria-label={`Open bag, ${bagCount} items`}
+            className="pointer-events-auto flex h-9 items-center gap-2 rounded-full bg-stage-ink/15 px-3 text-xs font-bold backdrop-blur-md transition-colors hover:bg-stage-ink/25"
+          >
+            <ShoppingBag className="size-4" />
+            <span>{bagCount}</span>
+          </button>
+        </div>
       </header>
 
       {/* Category chips: jump to a row */}
@@ -757,7 +800,9 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
             }}
             className={cn(
               "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors",
-              i === current ? "bg-stage-ink text-stage-bg" : "bg-stage-ink/12 hover:bg-stage-ink/22",
+              i === current
+                ? "bg-stage-ink text-stage-bg"
+                : "bg-stage-ink/12 hover:bg-stage-ink/22",
             )}
           >
             {g.id === ALL_ID ? "All" : g.name}
@@ -801,4 +846,4 @@ export function Stage({ store, cat, openId, bagCount, onCat, onOpen, onBag, onAd
       </div>
     </main>
   );
-                          }
+}

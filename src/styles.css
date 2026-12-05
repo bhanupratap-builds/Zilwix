@@ -32,6 +32,7 @@
 @theme inline {
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--st-font);
+  --font-serif: "DM Serif Display", Georgia, serif;
   --color-stage-bg: var(--st-bg);
   --color-stage-ink: var(--st-ink);
   --color-stage-ghost: var(--st-ghost);

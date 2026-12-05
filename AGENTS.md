@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Store reads go through the public `getStore` server function (`storeQuery`); admin writes go through the browser Supabase client in `src/lib/admin.ts`, so RLS (`has_role(auth.uid(), 'admin')`) is the only gate. Why: one enforcement point, no service-role code for edits.
+- Admin pages live under `src/routes/_authenticated/`; sign-in is Google at `/auth`. The admin role is granted only by the `grant_first_admin` database trigger, never from app code. Why: the UI must not be able to mint admins.
+- Uploaded wear pictures are prepared in the browser (`src/lib/image-prep.ts`), stored in the private `wears` bucket as `<uuid>.webp`, and saved on the row as `UPLOAD_PREFIX + name`; delete the file when its wear is deleted or its picture replaced. Why: the public image route only serves names of that shape.
+- Wear and category form rules live in `src/lib/wear-form.ts` with tests in `src/test/wear-form.test.ts`.

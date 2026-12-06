@@ -8,12 +8,43 @@ export const detailPointSchema = z.object({
   note: z.string().trim().max(200),
 });
 
+/** True for an https link to a public website: no local, private or numeric addresses. */
+export function isPublicHttpsLink(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" || url.username || url.password) return false;
+  const host = url.hostname.toLowerCase();
+  if (!host.includes(".") || host.includes(":") || host.startsWith("[")) return false;
+  if (/^[\d.]+$/.test(host)) return false;
+  return !/(^|\.)(localhost|local|internal|lan|home|corp)$/.test(host);
+}
+
+export const pictureLinkSchema = z
+  .string()
+  .trim()
+  .max(2000, "That link is too long.")
+  .refine(isPublicHttpsLink, "Paste a full picture link that starts with https://");
+
 export const wearInputSchema = z.object({
   name: z
     .string()
     .trim()
     .min(1, "Give the wear a name.")
     .max(40, "Keep the name under 40 letters."),
+  brand: z.string().trim().max(40, "Keep the brand under 40 letters."),
+  /** Empty when the wear has no affiliate link yet. */
+  affiliateUrl: z
+    .string()
+    .trim()
+    .max(2000, "That link is too long.")
+    .refine(
+      (v) => v === "" || isPublicHttpsLink(v),
+      "Paste the full affiliate link, starting with https://",
+    ),
   categoryId: z.string().uuid().nullable(),
   price: z
     .number({ error: "Enter a price." })

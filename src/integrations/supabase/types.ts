@@ -57,6 +57,8 @@ export type Database = {
       }
       wears: {
         Row: {
+          affiliate_url: string
+          brand: string
           category_id: string | null
           color: string
           created_at: string
@@ -72,6 +74,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          affiliate_url?: string
+          brand?: string
           category_id?: string | null
           color?: string
           created_at?: string
@@ -86,6 +90,8 @@ export type Database = {
           sort_order?: number
         }
         Update: {
+          affiliate_url?: string
+          brand?: string
           category_id?: string | null
           color?: string
           created_at?: string

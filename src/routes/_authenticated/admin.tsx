@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { adminQuery, deleteCategory, deleteWear } from "@/lib/admin";
-import { BRAND, formatPrice } from "@/lib/brand";
+import { AFFILIATE_NOTE, BRAND, formatPrice } from "@/lib/brand";
 import { paletteFor } from "@/lib/palette";
 import { storeQuery, type Wear } from "@/lib/wears";
 
@@ -112,8 +112,9 @@ function AdminPage() {
               View store
             </Link>
           </Button>
-          <Button variant="ghost" size="icon" aria-label="Sign out" onClick={() => void signOut()}>
+          <Button variant="outline" size="sm" onClick={() => void signOut()}>
             <LogOut />
+            Log out
           </Button>
         </div>
       </div>
@@ -145,6 +146,16 @@ function AdminPage() {
     <div className="min-h-dvh bg-background">
       {header}
       <main className="mx-auto max-w-3xl px-4 py-6">
+        <aside
+          aria-label="Affiliate disclaimer"
+          className="mb-4 rounded-xl border bg-muted/60 p-3 text-sm"
+        >
+          <p className="font-semibold">Affiliate disclaimer</p>
+          <p className="mt-1 text-muted-foreground">{AFFILIATE_NOTE}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Shoppers see this note under the Buy now button of every wear.
+          </p>
+        </aside>
         <Tabs defaultValue="wears">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="wears">Wears ({store.wears.length})</TabsTrigger>
@@ -181,7 +192,9 @@ function AdminPage() {
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{w.name}</p>
                       <p className="truncate text-xs text-muted-foreground">
-                        {categoryName(w.categoryId)} · {formatPrice(w.price)}
+                        {w.brand ? `${w.brand} · ` : ""}
+                        {categoryName(w.categoryId)} · approx. {formatPrice(w.price)}
+                        {w.affiliateUrl ? "" : " · no affiliate link"}
                       </p>
                     </div>
                     <div className="flex shrink-0">

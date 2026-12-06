@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { buyUrl } from "@/lib/links";
-import { BRAND, formatPrice } from "@/lib/brand";
+import { AFFILIATE_NOTE, BRAND, formatPrice } from "@/lib/brand";
 import { FONT_FAMILIES, paletteFor, resolveFontStyle } from "@/lib/palette";
 import type { Store, Wear } from "@/lib/wears";
 import { cn } from "@/lib/utils";
@@ -658,7 +658,7 @@ function Row({
         >
           <div key={active.id} className="rise-in">
             <p className="text-[10px] font-bold uppercase tracking-[0.32em] opacity-70">
-              {catName(active)}
+              {active.brand ? `${active.brand} · ${catName(active)}` : catName(active)}
             </p>
             <h2 className="mt-1 font-display text-2xl leading-tight md:text-3xl">{active.name}</h2>
             <div className="mt-1 flex items-center justify-center gap-2">
@@ -814,6 +814,9 @@ function Row({
               >
                 Add to bag
               </button>
+              <p className="w-[min(90%,320px)] text-center text-[10px] leading-snug opacity-75">
+                {AFFILIATE_NOTE}
+              </p>
             </div>
           </section>
         </>

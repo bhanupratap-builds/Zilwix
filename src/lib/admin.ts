@@ -62,6 +62,8 @@ export interface SaveWear {
 export async function saveWear({ id, currentImageUrl, image, input }: SaveWear): Promise<void> {
   const fields = {
     name: input.name,
+    brand: input.brand,
+    affiliate_url: input.affiliateUrl,
     category_id: input.categoryId,
     price: input.price,
     description: input.description,

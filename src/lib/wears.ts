@@ -16,6 +16,9 @@ export interface Category {
 export interface Wear {
   id: string;
   name: string;
+  brand: string;
+  /** Where Buy now sends the shopper; empty when no link is set. */
+  affiliateUrl: string;
   categoryId: string | null;
   price: number;
   description: string;

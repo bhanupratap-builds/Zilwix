@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
-import { ImagePlus, Loader2, MapPin, Plus, Trash2 } from "lucide-react";
+import { ImagePlus, Link2, Loader2, MapPin, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,7 +25,8 @@ import { saveWear } from "@/lib/admin";
 import { CURRENCY } from "@/lib/brand";
 import { prepareImage, type PreparedImage } from "@/lib/image-prep";
 import { normalizeHex, paletteFor } from "@/lib/palette";
-import { firstIssue, wearInputSchema } from "@/lib/wear-form";
+import { fetchPictureLink } from "@/lib/picture-link.functions";
+import { firstIssue, pictureLinkSchema, wearInputSchema } from "@/lib/wear-form";
 import { storeQuery, type Category, type DetailPoint, type Wear } from "@/lib/wears";
 import { cn } from "@/lib/utils";
 
@@ -60,7 +62,11 @@ export function WearDialog({ open, wear, categories, onClose }: WearDialogProps)
 function WearForm({ wear, categories, onClose }: Omit<WearDialogProps, "open">) {
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
+  const loadLink = useServerFn(fetchPictureLink);
+  const [pictureLink, setPictureLink] = useState("");
   const [name, setName] = useState(wear?.name ?? "");
+  const [brand, setBrand] = useState(wear?.brand ?? "");
+  const [affiliateUrl, setAffiliateUrl] = useState(wear?.affiliateUrl ?? "");
   const [categoryId, setCategoryId] = useState(wear?.categoryId ?? NO_CATEGORY);
   const [price, setPrice] = useState(wear ? String(wear.price) : "");
   const [description, setDescription] = useState(wear?.description ?? "");
@@ -102,6 +108,29 @@ function WearForm({ wear, categories, onClose }: Omit<WearDialogProps, "open">) 
     }
   };
 
+  const onLink = async () => {
+    const parsed = pictureLinkSchema.safeParse(pictureLink);
+    if (!parsed.success) {
+      toast.error(firstIssue(parsed.error));
+      return;
+    }
+    setReading(true);
+    try {
+      const result = await loadLink({ data: { link: parsed.data } });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      const bytes = Uint8Array.from(atob(result.base64), (c) => c.charCodeAt(0));
+      await onFile(new File([bytes], "picture", { type: result.type }));
+      setPictureLink("");
+    } catch {
+      toast.error("That link could not be opened. Save the picture and upload it instead.");
+    } finally {
+      setReading(false);
+    }
+  };
+
   const patchPoint = (index: number, patch: Partial<DetailPoint>) =>
     setDetails((points) => points.map((p, i) => (i === index ? { ...p, ...patch } : p)));
 
@@ -118,6 +147,8 @@ function WearForm({ wear, categories, onClose }: Omit<WearDialogProps, "open">) 
     e.preventDefault();
     const parsed = wearInputSchema.safeParse({
       name,
+      brand,
+      affiliateUrl,
       categoryId: categoryId === NO_CATEGORY ? null : categoryId,
       price: price.trim() === "" ? Number.NaN : Number(price),
       description,
@@ -214,6 +245,31 @@ function WearForm({ wear, categories, onClose }: Omit<WearDialogProps, "open">) 
             />
           </label>
         </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+          <Input
+            type="url"
+            inputMode="url"
+            aria-label="Picture link"
+            value={pictureLink}
+            placeholder="Or paste a picture link (https://…)"
+            onChange={(e) => setPictureLink(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void onLink();
+              }
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            disabled={reading || pictureLink.trim() === ""}
+            onClick={() => void onLink()}
+          >
+            <Link2 />
+            Use link
+          </Button>
+        </div>
         <p className="text-xs text-muted-foreground">
           Use a photo of the wear on a plain backdrop. The backdrop is removed and the colour is
           read from the wear; change it here if it looks off.
@@ -229,6 +285,33 @@ function WearForm({ wear, categories, onClose }: Omit<WearDialogProps, "open">) 
           placeholder="Ember Hoodie"
           onChange={(e) => setName(e.target.value)}
         />
+      </div>
+
+      <div className="grid gap-2">
+        <Label htmlFor="wear-brand">Brand</Label>
+        <Input
+          id="wear-brand"
+          value={brand}
+          maxLength={40}
+          placeholder="Nike"
+          onChange={(e) => setBrand(e.target.value)}
+        />
+      </div>
+
+      <div className="grid gap-2">
+        <Label htmlFor="wear-affiliate">Affiliate link</Label>
+        <Input
+          id="wear-affiliate"
+          type="url"
+          inputMode="url"
+          value={affiliateUrl}
+          maxLength={2000}
+          placeholder="https://…"
+          onChange={(e) => setAffiliateUrl(e.target.value)}
+        />
+        <p className="text-xs text-muted-foreground">
+          Buy now opens this link. Without one, it opens an Amazon search for the wear.
+        </p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -249,7 +332,7 @@ function WearForm({ wear, categories, onClose }: Omit<WearDialogProps, "open">) 
           </Select>
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="wear-price">Price ({CURRENCY})</Label>
+          <Label htmlFor="wear-price">Approx. price ({CURRENCY})</Label>
           <Input
             id="wear-price"
             type="number"
@@ -345,7 +428,7 @@ function WearForm({ wear, categories, onClose }: Omit<WearDialogProps, "open">) 
         </Button>
         <Button type="submit" disabled={save.isPending || reading}>
           {save.isPending && <Loader2 className="animate-spin" />}
-          {wear ? "Save changes" : "Add wear"}
+          {wear ? "Save" : "Save wear"}
         </Button>
       </div>
     </form>

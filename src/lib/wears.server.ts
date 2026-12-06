@@ -42,7 +42,7 @@ export async function fetchStore(): Promise<Store> {
     db
       .from("wears")
       .select(
-        "id, name, category_id, price, description, image_url, image_ratio, color, font_style, details",
+        "id, name, brand, affiliate_url, category_id, price, description, image_url, image_ratio, color, font_style, details",
       )
       .order("sort_order")
       .order("created_at"),
@@ -54,6 +54,8 @@ export async function fetchStore(): Promise<Store> {
     wears: wears.data.map((w) => ({
       id: w.id,
       name: w.name,
+      brand: w.brand,
+      affiliateUrl: w.affiliate_url,
       categoryId: w.category_id,
       price: Number(w.price),
       description: w.description,

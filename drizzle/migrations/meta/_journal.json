@@ -8,6 +8,13 @@
       "when": 1796360261725,
       "tag": "0000_create_store",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796531296941,
+      "tag": "0001_wear_brand_affiliate",
+      "breakpoints": true
     }
   ]
 }

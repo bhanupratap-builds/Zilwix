@@ -66,6 +66,13 @@ interface Tone {
 const SCALE = [1.08, 0.74, 0.56, 0.44] as const;
 const FADE = [1, 0.95, 0.6, 0] as const;
 const BLUR = [0, 1, 2.5, 5] as const;
+
+/** Value between the steps of a table, so a wear can be "part way" between two positions while it is dragged. */
+const lerpAt = (a: readonly number[], d: number) => {
+  const c = Math.min(Math.max(d, 0), a.length - 1);
+  const i = Math.min(Math.floor(c), a.length - 2);
+  return (a[i] ?? 0) + ((a[i + 1] ?? 0) - (a[i] ?? 0)) * (c - i);
+};
 const ZOOM = 2.1;
 const OTHER_ID = "__other";
 const ALL_ID = "__all";
@@ -378,6 +385,46 @@ function Row({
   const dragged = useRef(false);
   const lastWheel = useRef(0);
   const lineRef = useRef<HTMLDivElement>(null);
+  const lastDx = useRef(0);
+
+  // While the finger drags, every wear grows, shrinks and fades in step with it, so the next wear
+  // arrives at the centre as you drag rather than only after you let go.
+  const applyDragFx = (dx: number) => {
+    const el = lineRef.current;
+    if (!el) return;
+    const step = Math.min(el.clientWidth * 0.22, 150) || 1;
+    el.querySelectorAll<HTMLElement>("[data-i]").forEach((node) => {
+      const o = Number(node.dataset["i"]) - index;
+      const d = Math.abs(o + dx / step);
+      node.style.setProperty("--s", String(lerpAt(SCALE, d)));
+      node.style.opacity = String(lerpAt(FADE, d));
+      node.style.filter = d < 0.02 ? "none" : `blur(${lerpAt(BLUR, d)}px)`;
+      node.style.zIndex = String(10 - Math.round(d));
+    });
+  };
+
+  // Puts every wear back to its resting size, so nothing is left half-way after a short drag.
+  const restoreFx = () => {
+    lineRef.current?.querySelectorAll<HTMLElement>("[data-i]").forEach((node) => {
+      const d = Math.abs(Number(node.dataset["i"]) - index);
+      node.style.setProperty("--s", String(SCALE[d] ?? 0.4));
+      node.style.opacity = String(FADE[d] ?? 0);
+      node.style.filter = d === 0 ? "none" : `blur(${BLUR[d] ?? 8}px)`;
+      node.style.zIndex = String(10 - d);
+    });
+  };
+
+  const finishDrag = (dx: number) => {
+    const d = drag.current;
+    drag.current = null;
+    lineRef.current?.classList.remove("dragging");
+    lineRef.current?.style.setProperty("--drag", "0px");
+    if (!d || detail) return;
+    if (dragged.current) restoreFx();
+    // Even a short swipe brings the next wear to the centre.
+    if (dragged.current && Math.abs(dx) > 15) go(dx < 0 ? 1 : -1);
+    else dragged.current = false;
+  };
 
   const palette = useMemo(() => (active ? paletteFor(active.color) : null), [active]);
 
@@ -409,6 +456,7 @@ function Row({
       style={stageStyle}
       onPointerDown={(e) => {
         drag.current = { x: e.clientX, y: e.clientY };
+        lastDx.current = 0;
         dragged.current = false;
       }}
       onPointerMove={(e) => {
@@ -418,31 +466,17 @@ function Row({
         let dx = e.clientX - d.x;
         const dy = e.clientY - d.y;
         if (!dragged.current && (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy))) return;
+        if (!dragged.current) e.currentTarget.setPointerCapture(e.pointerId);
         dragged.current = true;
+        lastDx.current = dx;
         // Rubber-band at the first and last wear.
         if ((dx > 0 && index === 0) || (dx < 0 && index === wears.length - 1)) dx *= 0.3;
         el.classList.add("dragging");
         el.style.setProperty("--drag", `${dx}px`);
+        applyDragFx(dx);
       }}
-      onPointerUp={(e) => {
-        const d = drag.current;
-        drag.current = null;
-        lineRef.current?.classList.remove("dragging");
-        lineRef.current?.style.setProperty("--drag", "0px");
-        if (!d || detail) return;
-        const dx = e.clientX - d.x;
-        const dy = e.clientY - d.y;
-        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
-          dragged.current = true;
-          go(dx < 0 ? 1 : -1);
-        }
-      }}
-      onPointerCancel={() => {
-        drag.current = null;
-        dragged.current = false;
-        lineRef.current?.classList.remove("dragging");
-        lineRef.current?.style.setProperty("--drag", "0px");
-      }}
+      onPointerUp={(e) => finishDrag(drag.current ? e.clientX - drag.current.x : 0)}
+      onPointerCancel={() => finishDrag(lastDx.current)}
       onWheel={(e) => {
         if (detail) return;
         // Only sideways scrolling moves the line-up; up and down scrolls to the next category.
@@ -527,7 +561,7 @@ function Row({
             pointerEvents: hidden || d === 3 ? "none" : "auto",
           } as CSSProperties;
           return (
-            <div key={w.id} className="lineup-item" style={style}>
+            <div key={w.id} className="lineup-item" data-i={i} style={style}>
               <div
                 aria-hidden="true"
                 className="absolute inset-x-[4%] -bottom-[4%] h-[9%] rounded-[50%] bg-[radial-gradient(closest-side,rgb(0_0_0/0.3),transparent)] transition-opacity duration-500"
@@ -1041,4 +1075,4 @@ export function Stage({
       </nav>
     </main>
   );
-          }
+            }

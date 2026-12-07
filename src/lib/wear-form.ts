@@ -45,7 +45,8 @@ export const wearInputSchema = z.object({
       (v) => v === "" || isPublicHttpsLink(v),
       "Paste the full affiliate link, starting with https://",
     ),
-  categoryId: z.string().uuid().nullable(),
+  /** Any database id: the demo categories have ids that strict UUID version checks refuse. */
+  categoryId: z.guid("Choose a category from the list.").nullable(),
   price: z
     .number({ error: "Enter a price." })
     .min(0, "The price cannot be below zero.")

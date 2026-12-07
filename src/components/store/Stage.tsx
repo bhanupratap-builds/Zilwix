@@ -10,7 +10,6 @@ import {
 } from "react";
 import { Link } from "@tanstack/react-router";
 import {
-  ChevronLeft,
   ChevronRight,
   Heart,
   House,
@@ -22,7 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { buyUrl } from "@/lib/links";
-import { AFFILIATE_NOTE, BRAND, formatPrice } from "@/lib/brand";
+import { BRAND, formatPrice } from "@/lib/brand";
 import { FONT_FAMILIES, paletteFor, resolveFontStyle } from "@/lib/palette";
 import type { Store, Wear } from "@/lib/wears";
 import { cn } from "@/lib/utils";
@@ -306,7 +305,6 @@ function BuyPill({
 interface RowProps {
   group: Group;
   catName: (wear: Wear) => string;
-  nextName: string | undefined;
   openId: string | undefined;
   isCurrent: boolean;
   sectionRef: (el: HTMLElement | null) => void;
@@ -314,7 +312,6 @@ interface RowProps {
   wished: string[];
   onAdd: (wear: Wear, buyNow: boolean) => void;
   onWish: (id: string) => void;
-  onNext: () => void;
   onTone: (tone: Tone) => void;
 }
 
@@ -322,7 +319,6 @@ interface RowProps {
 function Row({
   group,
   catName,
-  nextName,
   openId,
   isCurrent,
   sectionRef,
@@ -330,7 +326,6 @@ function Row({
   wished,
   onAdd,
   onWish,
-  onNext,
   onTone,
 }: RowProps) {
   const wears = group.wears;
@@ -516,23 +511,6 @@ function Row({
         )}
       </div>
 
-      {/* Category name and count, browsing only */}
-      <div
-        className={cn(
-          "absolute inset-x-0 top-14 z-30 transition-opacity duration-500",
-          detail && "pointer-events-none opacity-0",
-        )}
-      >
-        <div className="px-4 pt-[5.5rem] md:px-8">
-          <p className="text-xs font-medium opacity-75">
-            {wears.length} {wears.length === 1 ? "wear" : "wears"} in the line-up
-          </p>
-          <h1 className="mt-0.5 text-[1.7rem] font-extrabold leading-[1.02] tracking-tight md:text-4xl">
-            {group.name}
-          </h1>
-        </div>
-      </div>
-
       {/* The line-up */}
       <div
         ref={lineRef}
@@ -540,7 +518,7 @@ function Row({
           "lineup absolute inset-x-0",
           detail
             ? "bottom-[52%] top-[19%] md:bottom-[7%] md:right-[420px] md:top-[23%]"
-            : "bottom-[38%] top-[27%] md:bottom-[24%] md:top-[38%]",
+            : "bottom-[32%] top-[30%] md:bottom-[24%] md:top-[38%]",
         )}
       >
         {wears.map((w, i) => {
@@ -652,13 +630,13 @@ function Row({
       {active && (
         <div
           className={cn(
-            "absolute inset-x-0 bottom-0 z-30 flex flex-col items-center px-4 pb-24 text-center transition-all duration-500 md:pb-24",
+            "absolute inset-x-0 bottom-0 z-30 flex flex-col items-center px-4 pb-[4.75rem] text-center transition-all duration-500 md:pb-[4.75rem]",
             detail && "pointer-events-none translate-y-6 opacity-0",
           )}
         >
           <div key={active.id} className="rise-in">
             <p className="text-[10px] font-bold uppercase tracking-[0.32em] opacity-70">
-              {active.brand ? `${active.brand} · ${catName(active)}` : catName(active)}
+              {catName(active)}
             </p>
             <h2 className="mt-1 font-display text-2xl leading-tight md:text-3xl">{active.name}</h2>
             <div className="mt-1 flex items-center justify-center gap-2">
@@ -671,47 +649,6 @@ function Row({
             color={active.color}
             className="mt-3.5 w-[min(86vw,360px)]"
           />
-          <div className="mt-3 flex items-center gap-4">
-            <button
-              type="button"
-              aria-label="Previous wear"
-              disabled={index === 0}
-              onClick={() => go(-1)}
-              className="flex size-9 items-center justify-center rounded-full bg-stage-ink/15 transition hover:bg-stage-ink/25 disabled:opacity-30"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            <div className="flex items-center gap-1.5" aria-hidden="true">
-              {wears.map((w, i) => (
-                <span
-                  key={w.id}
-                  className={cn(
-                    "h-1.5 rounded-full bg-stage-ink transition-all duration-500",
-                    i === index ? "w-5" : "w-1.5 opacity-40",
-                  )}
-                />
-              ))}
-            </div>
-            <button
-              type="button"
-              aria-label="Next wear"
-              disabled={index === wears.length - 1}
-              onClick={() => go(1)}
-              className="flex size-9 items-center justify-center rounded-full bg-stage-ink/15 transition hover:bg-stage-ink/25 disabled:opacity-30"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          </div>
-          <p className="mt-3 text-[11px] font-medium opacity-60">Swipe to browse · tap to open</p>
-          {nextName && (
-            <button
-              type="button"
-              onClick={onNext}
-              className="mt-1 rounded-full px-2.5 py-1 text-[11px] font-bold opacity-75 transition-colors hover:bg-stage-ink/15"
-            >
-              ↓ {nextName}
-            </button>
-          )}
         </div>
       )}
 
@@ -814,9 +751,6 @@ function Row({
               >
                 Add to bag
               </button>
-              <p className="w-[min(90%,320px)] text-center text-[10px] leading-snug opacity-75">
-                {AFFILIATE_NOTE}
-              </p>
             </div>
           </section>
         </>
@@ -1013,7 +947,6 @@ export function Stage({
             key={g.id}
             group={g}
             catName={catName}
-            nextName={groups[i + 1]?.name}
             openId={openGroup === i ? openId : undefined}
             isCurrent={i === current}
             sectionRef={(el) => {
@@ -1026,7 +959,6 @@ export function Stage({
             wished={wished}
             onAdd={onAdd}
             onWish={onWish}
-            onNext={() => scrollToRow(i + 1, true)}
             onTone={setTone}
           />
         ))}
@@ -1078,4 +1010,4 @@ export function Stage({
       </nav>
     </main>
   );
-            }
+                                            }

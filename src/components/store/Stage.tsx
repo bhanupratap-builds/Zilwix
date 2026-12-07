@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { buyUrl } from "@/lib/links";
-import { BRAND, formatPrice } from "@/lib/brand";
+import { AFFILIATE_NOTE, BRAND, formatPrice } from "@/lib/brand";
 import { FONT_FAMILIES, paletteFor, resolveFontStyle } from "@/lib/palette";
 import type { Store, Wear } from "@/lib/wears";
 import { cn } from "@/lib/utils";
@@ -78,9 +78,6 @@ const ALL_ID = "__all";
 
 const fontOf = (w: Wear) => FONT_FAMILIES[resolveFontStyle(w.fontStyle, w.color)];
 
-/** The wear's own colour, a little darker so text stays readable on white. */
-const wearInk = (color: string) => `color-mix(in srgb, ${color} 82%, #000)`;
-
 /** Native share sheet when there is one, otherwise the link is copied. */
 async function shareWear(w: Wear) {
   const url = `${window.location.origin}${window.location.pathname}?wear=${encodeURIComponent(w.id)}`;
@@ -123,7 +120,7 @@ function WearActions({
 }) {
   const on = wished.includes(wear.id);
   const btn =
-    "flex size-8 items-center justify-center rounded-full bg-stage-ink/15 transition hover:bg-stage-ink/25";
+    "flex size-8 items-center justify-center rounded-full border border-stage-ink/20 bg-stage-ink/8 transition hover:bg-stage-ink/20";
   return (
     <span className="inline-flex items-center gap-2">
       <button
@@ -202,14 +199,12 @@ function GhostName({ text, font, className, dir }: { text: string; font: string;
   );
 }
 
-/** White "Buy now" capsule. Swipe it at least halfway to the right to open the store; a tap only shows a hint. */
+/** Rust "Buy now" capsule. Swipe it at least halfway to the right to open the store; a tap only shows a hint. */
 function BuyPill({
   onBuy,
-  color,
   className,
 }: {
   onBuy: () => void;
-  color: string;
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -244,10 +239,9 @@ function BuyPill({
       tabIndex={0}
       aria-label="Buy now, swipe right"
       className={cn(
-        "relative flex h-[52px] cursor-grab touch-pan-y items-center justify-center gap-3 overflow-hidden rounded-full bg-white text-[15px] font-extrabold tracking-wide shadow-lg outline-hidden focus-visible:ring-3 focus-visible:ring-stage-ink/60",
+        "relative flex h-[52px] cursor-grab touch-pan-y items-center justify-center gap-3 overflow-hidden rounded-full bg-stage-accent text-[13px] font-extrabold uppercase tracking-[0.2em] text-primary-foreground shadow-lg outline-hidden focus-visible:ring-3 focus-visible:ring-stage-ink/60",
         className,
       )}
-      style={{ color: wearInk(color) }}
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => {
         e.stopPropagation();
@@ -280,7 +274,7 @@ function BuyPill({
     >
       <span
         aria-hidden="true"
-        className="absolute inset-y-0 left-0 bg-black/8"
+        className="absolute inset-y-0 left-0 bg-primary-foreground/20"
         style={{ width: dx > 0 ? dx + 28 : 0, transition: eased ? "width 250ms ease" : "none" }}
       />
       <span className="relative">Buy now</span>
@@ -607,7 +601,7 @@ function Row({
                             "flex size-[22px] items-center justify-center text-[10px] font-extrabold shadow-md transition-colors",
                             on
                               ? "bg-stage-accent text-primary-foreground"
-                              : "bg-primary text-primary-foreground",
+                              : "bg-foreground text-background",
                           )}
                         >
                           {n + 1}
@@ -638,7 +632,7 @@ function Row({
             <p className="text-[10px] font-bold uppercase tracking-[0.32em] opacity-70">
               {catName(active)}
             </p>
-            <h2 className="mt-1 font-display text-2xl leading-tight md:text-3xl">{active.name}</h2>
+            <h2 className="mt-1 font-display text-3xl leading-tight md:text-4xl">{active.name}</h2>
             <div className="mt-1 flex items-center justify-center gap-2">
               <p className="text-base font-semibold opacity-90">{formatPrice(active.price)}</p>
               <WearActions wear={active} wished={wished} onWish={onWish} />
@@ -646,7 +640,6 @@ function Row({
           </div>
           <BuyPill
             onBuy={() => openStore(buyUrl(active))}
-            color={active.color}
             className="mt-3.5 w-[min(86vw,360px)]"
           />
         </div>
@@ -659,13 +652,13 @@ function Row({
             type="button"
             aria-label="Close"
             onClick={close}
-            className="rise-in absolute left-4 top-16 z-40 flex size-9 items-center justify-center rounded-full bg-stage-ink/15 backdrop-blur-md transition hover:bg-stage-ink/25 md:left-8"
+            className="rise-in absolute left-4 top-16 z-40 flex size-9 items-center justify-center rounded-full border border-stage-ink/20 bg-stage-ink/8 backdrop-blur-md transition hover:bg-stage-ink/20 md:left-8"
           >
             <X className="size-4" />
           </button>
           <section
             aria-label={active.name}
-            className="rise-in absolute inset-x-0 bottom-0 z-30 flex h-[52%] flex-col bg-stage-bg/70 px-5 pb-5 pt-4 backdrop-blur-xl md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-[420px] md:px-8 md:pb-8 md:pt-24"
+            className="rise-in absolute inset-x-0 bottom-0 z-30 flex h-[52%] flex-col border-t border-stage-ink/12 bg-stage-bg/75 px-5 pb-5 pt-4 backdrop-blur-xl md:inset-y-0 md:border-l md:border-t-0 md:left-auto md:right-0 md:h-auto md:w-[420px] md:px-8 md:pb-8 md:pt-24"
           >
             <div className="flex items-end justify-between gap-3">
               <div className="min-w-0">
@@ -682,7 +675,7 @@ function Row({
               </div>
             </div>
 
-            <div role="tablist" className="mt-3 grid grid-cols-2 rounded-full bg-stage-ink/12 p-1">
+            <div role="tablist" className="mt-3 grid grid-cols-2 rounded-full border border-stage-ink/15 bg-stage-ink/6 p-1">
               {(["about", "details"] as const).map((t) => (
                 <button
                   key={t}
@@ -694,7 +687,7 @@ function Row({
                     if (t === "about") setPoint(null);
                   }}
                   className={cn(
-                    "rounded-full py-1.5 text-xs font-bold capitalize transition-colors",
+                    "rounded-full py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] transition-colors",
                     tab === t ? "bg-stage-ink text-stage-bg" : "opacity-80",
                   )}
                 >
@@ -740,17 +733,18 @@ function Row({
             <div className="mt-3 grid justify-items-center gap-2">
               <BuyPill
                 onBuy={() => openStore(buyUrl(active))}
-                color={active.color}
                 className="h-12 w-[min(90%,320px)]"
               />
               <button
                 type="button"
                 onClick={() => onAdd(active, false)}
-                className="flex h-12 w-[min(90%,320px)] items-center justify-center rounded-full bg-white text-[15px] font-bold shadow-lg transition-opacity hover:opacity-90"
-                style={{ color: wearInk(active.color) }}
+                className="flex h-12 w-[min(90%,320px)] items-center justify-center rounded-full border border-stage-ink/45 text-[13px] font-bold uppercase tracking-[0.2em] transition-colors hover:bg-stage-ink/12"
               >
                 Add to bag
               </button>
+              <p className="max-w-[320px] text-center text-[10px] leading-snug opacity-65">
+                {AFFILIATE_NOTE}
+              </p>
             </div>
           </section>
         </>
@@ -846,7 +840,6 @@ export function Stage({
   }, [groups, cat, openGroup, scrollToRow]);
 
   const shellStyle = (tone ? { "--st-ink": tone.ink, "--st-bg": tone.bg } : {}) as CSSProperties;
-  const barInk = wearInk(tone?.bg ?? "#111111");
   const barItems: { id: View; label: string; Icon: typeof House }[] = [
     { id: "home", label: "Home", Icon: House },
     { id: "wish", label: "Wishlist", Icon: Heart },
@@ -859,13 +852,13 @@ export function Stage({
       style={shellStyle}
     >
       {/* Header */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-[60] flex h-14 items-center justify-between px-4 md:px-8">
-        <span className="text-sm font-extrabold tracking-[0.28em]">{BRAND}</span>
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-[60] flex h-14 items-center justify-between border-b border-stage-ink/12 px-4 md:px-8">
+        <span className="text-base font-extrabold tracking-[0.22em]">{BRAND}</span>
         <div className="flex items-center gap-2">
           {isAdmin && (
             <Link
               to="/admin"
-              className="pointer-events-auto flex h-9 items-center gap-2 rounded-full bg-stage-ink/15 px-3 text-xs font-bold backdrop-blur-md transition-colors hover:bg-stage-ink/25"
+              className="pointer-events-auto flex h-9 items-center gap-2 rounded-full border border-stage-ink/20 bg-stage-ink/8 px-3 text-xs font-bold backdrop-blur-md transition-colors hover:bg-stage-ink/20"
             >
               <Settings className="size-4" />
               Manage
@@ -875,7 +868,7 @@ export function Stage({
             type="button"
             onClick={onBag}
             aria-label={`Open bag, ${bagCount} items`}
-            className="pointer-events-auto flex h-9 items-center gap-2 rounded-full bg-stage-ink/15 px-3 text-xs font-bold backdrop-blur-md transition-colors hover:bg-stage-ink/25"
+            className="pointer-events-auto flex h-9 items-center gap-2 rounded-full border border-stage-ink/20 bg-stage-ink/8 px-3 text-xs font-bold backdrop-blur-md transition-colors hover:bg-stage-ink/20"
           >
             <ShoppingBag className="size-4" />
             <span>{bagCount}</span>
@@ -887,7 +880,7 @@ export function Stage({
       <nav
         aria-label="Categories"
         className={cn(
-          "absolute inset-x-0 top-14 z-[55] flex gap-2 overflow-x-auto px-4 pb-2 transition-opacity duration-500 [scrollbar-width:none] md:px-8",
+          "absolute inset-x-0 top-14 z-[55] flex gap-2 overflow-x-auto px-4 pb-2 pt-3 transition-opacity duration-500 [scrollbar-width:none] md:px-8",
           detail && "pointer-events-none opacity-0",
         )}
       >
@@ -901,10 +894,10 @@ export function Stage({
               onCat(g.id === OTHER_ID || g.id === ALL_ID ? null : g.id);
             }}
             className={cn(
-              "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors",
+              "shrink-0 rounded-full border px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] transition-colors",
               i === current
-                ? "bg-stage-ink text-stage-bg"
-                : "bg-stage-ink/12 hover:bg-stage-ink/22",
+                ? "border-stage-ink bg-stage-ink text-stage-bg"
+                : "border-stage-ink/20 bg-stage-ink/6 hover:bg-stage-ink/16",
             )}
           >
             {g.id === ALL_ID ? "All" : g.name}
@@ -915,11 +908,11 @@ export function Stage({
       {/* Search bar on the home screen */}
       <div
         className={cn(
-          "absolute inset-x-0 top-[6.25rem] z-[55] px-4 transition-opacity duration-500 md:px-8",
+          "absolute inset-x-0 top-[7rem] z-[55] px-4 transition-opacity duration-500 md:px-8",
           detail && "pointer-events-none opacity-0",
         )}
       >
-        <label className="flex h-9 items-center gap-2 rounded-full bg-stage-ink/14 px-3.5">
+        <label className="flex h-9 items-center gap-2 rounded-full border border-stage-ink/20 bg-stage-ink/6 px-3.5">
           <Search className="size-4 shrink-0 opacity-70" />
           <input
             type="search"
@@ -978,10 +971,9 @@ export function Stage({
       <nav
         aria-label="Main"
         className={cn(
-          "absolute bottom-3 left-1/2 z-[65] flex h-[52px] w-[min(86vw,360px)] -translate-x-1/2 items-center justify-around rounded-full bg-white shadow-lg",
+          "absolute bottom-3 left-1/2 z-[65] flex h-[52px] w-[min(86vw,360px)] -translate-x-1/2 items-center justify-around rounded-full border border-stage-ink/15 bg-background/80 text-stage-ink shadow-lg backdrop-blur-xl",
           (detail || bagOpen) && "hidden",
         )}
-        style={{ color: barInk }}
       >
         {barItems.map(({ id, label, Icon }) => (
           <button
@@ -1001,7 +993,7 @@ export function Stage({
             }}
             className={cn(
               "flex h-10 w-24 items-center justify-center rounded-full transition-colors",
-              view === id ? "bg-black/8" : "opacity-60",
+              view === id ? "bg-stage-ink/14" : "opacity-60",
             )}
           >
             <Icon className="size-6" />

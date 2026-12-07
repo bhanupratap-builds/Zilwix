@@ -21,7 +21,7 @@ function Shell({ title, children }: { title: string; children: React.ReactNode }
       aria-label={title}
       className="absolute inset-x-0 bottom-0 top-14 z-[58] flex flex-col bg-stage-bg px-4 pb-24 pt-3 text-stage-ink md:px-8"
     >
-      <h2 className="mb-3 text-2xl font-extrabold tracking-tight">{title}</h2>
+      <h2 className="mb-3 font-display text-3xl leading-tight">{title}</h2>
       {children}
     </section>
   );
@@ -46,8 +46,7 @@ function Rows({ store, wears, wished, onWish, onPick, empty }: PanelProps & { we
                 src={w.imageUrl}
                 alt=""
                 loading="lazy"
-                className="size-14 shrink-0 rounded-lg object-contain"
-                style={{ backgroundColor: w.color }}
+                className="size-14 shrink-0 rounded-lg border border-stage-ink/12 bg-stage-ink/8 object-contain p-1"
               />
               <span className="min-w-0">
                 <span className="block truncate text-sm font-bold">{w.name}</span>
@@ -61,7 +60,7 @@ function Rows({ store, wears, wished, onWish, onPick, empty }: PanelProps & { we
               aria-label={on ? `Remove ${w.name} from wishlist` : `Save ${w.name} to wishlist`}
               aria-pressed={on}
               onClick={() => onWish(w.id)}
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-stage-ink/15 transition hover:bg-stage-ink/25"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full border border-stage-ink/20 bg-stage-ink/8 transition hover:bg-stage-ink/20"
             >
               <Heart className={cn("size-4", on && "fill-current")} />
             </button>
@@ -93,7 +92,7 @@ export function SearchPanel(props: PanelProps) {
 
   return (
     <Shell title="Search">
-      <label className="mb-3 flex h-11 items-center gap-2 rounded-full bg-stage-ink/14 px-4">
+      <label className="mb-3 flex h-11 items-center gap-2 rounded-full border border-stage-ink/20 bg-stage-ink/6 px-4">
         <Search className="size-4 shrink-0 opacity-70" />
         <input
           type="search"

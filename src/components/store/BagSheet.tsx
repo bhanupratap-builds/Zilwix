@@ -25,7 +25,7 @@ export function BagSheet({ open, lines, onOpenChange, onQty }: BagSheetProps) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="flex w-full flex-col sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>Your bag</SheetTitle>
+          <SheetTitle className="font-display text-2xl font-normal">Your bag</SheetTitle>
           <SheetDescription>
             {lines.length === 0 ? "Nothing in your bag yet." : "Wears you have picked."}
           </SheetDescription>
@@ -42,8 +42,7 @@ export function BagSheet({ open, lines, onOpenChange, onQty }: BagSheetProps) {
                 loading="lazy"
                 width={56}
                 height={56}
-                className="size-14 rounded-md object-contain"
-                style={{ backgroundColor: wear.color }}
+                className="size-14 rounded-md bg-muted object-contain p-1"
               />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{wear.name}</p>

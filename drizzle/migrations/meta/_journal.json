@@ -15,6 +15,13 @@
       "when": 1796531296941,
       "tag": "0001_wear_brand_affiliate",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796751490925,
+      "tag": "0002_category_pictures",
+      "breakpoints": true
     }
   ]
 }

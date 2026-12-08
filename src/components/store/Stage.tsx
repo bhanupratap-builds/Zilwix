@@ -25,6 +25,7 @@ import { AFFILIATE_NOTE, BRAND, formatPrice } from "@/lib/brand";
 import { FONT_FAMILIES, paletteFor, resolveFontStyle } from "@/lib/palette";
 import type { Store, Wear } from "@/lib/wears";
 import { cn } from "@/lib/utils";
+import { Start, type StartTile } from "./Start";
 
 export type View = "home" | "wish" | "search";
 
@@ -569,7 +570,7 @@ function Row({
                     src={w.imageUrl}
                     alt={w.name}
                     draggable={false}
-                    fetchPriority={i === 0 ? "high" : "low"}
+                    fetchPriority={i === 0 ? "auto" : "low"}
                     className="size-full object-contain"
                   />
                 </button>
@@ -781,6 +782,9 @@ export function Stage({
   }, [store, q]);
   const groups = useMemo(() => groupsOf(shownStore), [shownStore]);
   const [current, setCurrent] = useState(0);
+  // The start screen sits above the rows; a link to a category or a wear skips past it.
+  const [onStart, setOnStart] = useState(!cat && !openId);
+  const startEl = useRef<HTMLElement | null>(null);
   const [tone, setTone] = useState<Tone | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const rowEls = useRef<(HTMLElement | null)[]>([]);
@@ -818,13 +822,21 @@ export function Stage({
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
+          if (e.target === startEl.current) {
+            setOnStart(e.intersectionRatio >= 0.6);
+            continue;
+          }
           if (!e.isIntersecting) continue;
           const i = rowEls.current.indexOf(e.target as HTMLElement);
-          if (i >= 0) setCurrent(i);
+          if (i >= 0) {
+            setCurrent(i);
+            setOnStart(false);
+          }
         }
       },
       { root, threshold: 0.6 },
     );
+    if (startEl.current) io.observe(startEl.current);
     rowEls.current.forEach((el) => {
       if (el) io.observe(el);
     });
@@ -836,10 +848,27 @@ export function Stage({
     if (didInit.current || groups.length === 0) return;
     didInit.current = true;
     const target = openGroup >= 0 ? openGroup : groups.findIndex((g) => g.id === cat);
-    if (target > 0) scrollToRow(target, false);
+    if (target >= 0) scrollToRow(target, false);
   }, [groups, cat, openGroup, scrollToRow]);
 
-  const shellStyle = (tone ? { "--st-ink": tone.ink, "--st-bg": tone.bg } : {}) as CSSProperties;
+  const shellStyle = (
+    tone && !onStart ? { "--st-ink": tone.ink, "--st-bg": tone.bg } : {}
+  ) as CSSProperties;
+
+  // One tile per category on the start screen, with the category's picture or its first wear.
+  const tiles = useMemo<StartTile[]>(
+    () =>
+      groups
+        .filter((g) => g.id !== ALL_ID)
+        .map((g) => ({
+          id: g.id,
+          name: g.name,
+          count: g.wears.length,
+          imageUrl: store.categories.find((c) => c.id === g.id)?.imageUrl ?? "",
+          fallback: g.wears[0],
+        })),
+    [groups, store.categories],
+  );
   const barItems: { id: View; label: string; Icon: typeof House }[] = [
     { id: "home", label: "Home", Icon: House },
     { id: "wish", label: "Wishlist", Icon: Heart },
@@ -881,7 +910,7 @@ export function Stage({
         aria-label="Categories"
         className={cn(
           "absolute inset-x-0 top-14 z-[55] flex gap-2 overflow-x-auto px-4 pb-2 pt-3 transition-opacity duration-500 [scrollbar-width:none] md:px-8",
-          detail && "pointer-events-none opacity-0",
+          (detail || onStart) && "pointer-events-none opacity-0",
         )}
       >
         {groups.map((g, i) => (
@@ -909,7 +938,7 @@ export function Stage({
       <div
         className={cn(
           "absolute inset-x-0 top-[7rem] z-[55] px-4 transition-opacity duration-500 md:px-8",
-          detail && "pointer-events-none opacity-0",
+          (detail || onStart) && "pointer-events-none opacity-0",
         )}
       >
         <label className="flex h-9 items-center gap-2 rounded-full border border-stage-ink/20 bg-stage-ink/6 px-3.5">
@@ -935,13 +964,27 @@ export function Stage({
           detail ? "overflow-y-hidden" : "overflow-y-auto",
         )}
       >
+        <Start
+          sectionRef={(el) => {
+            startEl.current = el;
+          }}
+          tiles={tiles}
+          onShopAll={() => scrollToRow(0, true)}
+          onPick={(id) => {
+            scrollToRow(
+              groups.findIndex((g) => g.id === id),
+              true,
+            );
+            onCat(id === OTHER_ID ? null : id);
+          }}
+        />
         {groups.map((g, i) => (
           <Row
             key={g.id}
             group={g}
             catName={catName}
             openId={openGroup === i ? openId : undefined}
-            isCurrent={i === current}
+            isCurrent={!onStart && i === current}
             sectionRef={(el) => {
               rowEls.current[i] = el;
             }}
@@ -986,7 +1029,7 @@ export function Stage({
                 onQuery("");
                 onCat(null);
                 onView("home");
-                scrollToRow(0, true);
+                scroller.current?.scrollTo({ top: 0, behavior: "smooth" });
               } else {
                 onView(view === id ? "home" : id);
               }

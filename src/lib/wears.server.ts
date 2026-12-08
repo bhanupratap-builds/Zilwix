@@ -38,7 +38,7 @@ function parseDetails(value: unknown): DetailPoint[] {
 export async function fetchStore(): Promise<Store> {
   const db = publicClient();
   const [cats, wears] = await Promise.all([
-    db.from("categories").select("id, name").order("sort_order").order("created_at"),
+    db.from("categories").select("id, name, image_url").order("sort_order").order("created_at"),
     db
       .from("wears")
       .select(
@@ -50,7 +50,7 @@ export async function fetchStore(): Promise<Store> {
   if (cats.error) throw new Error(cats.error.message);
   if (wears.error) throw new Error(wears.error.message);
   return {
-    categories: cats.data,
+    categories: cats.data.map((c) => ({ id: c.id, name: c.name, imageUrl: c.image_url })),
     wears: wears.data.map((w) => ({
       id: w.id,
       name: w.name,

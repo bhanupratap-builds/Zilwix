@@ -11,6 +11,8 @@ export interface DetailPoint {
 export interface Category {
   id: string;
   name: string;
+  /** Picture for the category's tile on the start screen; empty when none is set. */
+  imageUrl: string;
 }
 
 export interface Wear {

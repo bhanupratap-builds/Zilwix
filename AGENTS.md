@@ -37,3 +37,4 @@ use the editor.
 - A picture link is downloaded by the admin-only `fetchPictureLink` server function (public https hosts only, each redirect re-checked) and then prepared and uploaded like a chosen file; never store a remote picture URL on a wear. Why: one picture pipeline, no open fetch proxy.
 - Buy now goes through `buyUrl` (`src/lib/links.ts`): the wear's `affiliate_url`, else the fallback search. The affiliate disclaimer text is `AFFILIATE_NOTE` in `src/lib/brand.ts`.
 - Wear and category form rules live in `src/lib/wear-form.ts` with tests in `src/test/wear-form.test.ts`.
+- The start screen (`src/components/store/Start.tsx`) is the first section of the Stage scroller; its category tiles come from the same groups as the rows. A category's picture is `categories.image_url`, uploaded through the same `wears` bucket pipeline (`prepareCover`, `saveCategoryPicture`) and deleted with its category. Why: one picture pipeline and one source of category order.

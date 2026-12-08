@@ -40,11 +40,11 @@ async function removeUpload(url: string) {
   if (name) await supabase.storage.from("wears").remove([name]);
 }
 
-async function uploadPicture(image: PreparedImage): Promise<string> {
+async function uploadPicture(blob: Blob): Promise<string> {
   const name = `${crypto.randomUUID()}.webp`;
   const { error } = await supabase.storage
     .from("wears")
-    .upload(name, image.blob, { contentType: "image/webp" });
+    .upload(name, blob, { contentType: "image/webp" });
   if (error) fail("The picture could not be uploaded. Please try again.");
   return `${UPLOAD_PREFIX}${name}`;
 }
@@ -79,7 +79,7 @@ export async function saveWear({ id, currentImageUrl, image, input }: SaveWear):
       .order("sort_order", { ascending: false })
       .limit(1)
       .maybeSingle();
-    const imageUrl = await uploadPicture(image);
+    const imageUrl = await uploadPicture(image.blob);
     const { error } = await supabase.from("wears").insert({
       ...fields,
       image_url: imageUrl,
@@ -93,7 +93,7 @@ export async function saveWear({ id, currentImageUrl, image, input }: SaveWear):
     return;
   }
 
-  const imageUrl = image ? await uploadPicture(image) : undefined;
+  const imageUrl = image ? await uploadPicture(image.blob) : undefined;
   const { data, error } = await supabase
     .from("wears")
     .update({
@@ -141,10 +141,34 @@ export async function saveCategory(category: { id?: string; name: string }): Pro
   if (error) fail("The category could not be added. Please try again.", error.code);
 }
 
+/** Sets or replaces the picture shown on the category's tile on the start screen. */
+export async function saveCategoryPicture(category: {
+  id: string;
+  currentImageUrl: string;
+  blob: Blob;
+}): Promise<void> {
+  const imageUrl = await uploadPicture(category.blob);
+  const { data, error } = await supabase
+    .from("categories")
+    .update({ image_url: imageUrl })
+    .eq("id", category.id)
+    .select("id");
+  if (error || data.length === 0) {
+    await removeUpload(imageUrl);
+    fail("The picture could not be saved. Please try again.", error?.code ?? "42501");
+  }
+  await removeUpload(category.currentImageUrl);
+}
+
 /** Wears in a deleted category stay in the store, without a category. */
-export async function deleteCategory(id: string): Promise<void> {
-  const { data, error } = await supabase.from("categories").delete().eq("id", id).select("id");
+export async function deleteCategory(category: { id: string; imageUrl: string }): Promise<void> {
+  const { data, error } = await supabase
+    .from("categories")
+    .delete()
+    .eq("id", category.id)
+    .select("id");
   if (error || data.length === 0) {
     fail("The category could not be deleted. Please try again.", error?.code ?? "42501");
   }
+  await removeUpload(category.imageUrl);
 }

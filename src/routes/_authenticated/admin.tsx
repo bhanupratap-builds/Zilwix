@@ -67,7 +67,7 @@ function AdminError({ error }: ErrorComponentProps) {
 
 type Removal =
   | { kind: "wear"; id: string; name: string; imageUrl: string }
-  | { kind: "category"; id: string; name: string };
+  | { kind: "category"; id: string; name: string; imageUrl: string };
 
 function AdminPage() {
   const { user } = Route.useRouteContext();
@@ -80,7 +80,7 @@ function AdminPage() {
 
   const remove = useMutation({
     mutationFn: (target: Removal) =>
-      target.kind === "wear" ? deleteWear(target) : deleteCategory(target.id),
+      target.kind === "wear" ? deleteWear(target) : deleteCategory(target),
     onSuccess: async (_, target) => {
       await queryClient.invalidateQueries({ queryKey: storeQuery.queryKey });
       toast.success(`${target.name} deleted`);
@@ -226,7 +226,7 @@ function AdminPage() {
           <TabsContent value="categories" className="mt-4">
             <CategoryPanel
               store={store}
-              onDelete={(c) => setRemoval({ kind: "category", id: c.id, name: c.name })}
+              onDelete={(c) => setRemoval({ kind: "category", id: c.id, name: c.name, imageUrl: c.imageUrl })}
             />
           </TabsContent>
         </Tabs>

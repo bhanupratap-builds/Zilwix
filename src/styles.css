@@ -79,47 +79,49 @@
 }
 
 :root {
+  color-scheme: dark;
   --radius: 0.625rem;
   /* Stage look: overwritten per wear from its colour (src/lib/palette.ts). */
-  --st-bg: oklch(0.55 0.02 60);
-  --st-glow: oklch(0.68 0.02 60);
-  --st-edge: oklch(0.44 0.02 60);
-  --st-ink: oklch(1 0 0);
-  --st-ghost: oklch(1 0 0 / 35%);
-  --st-accent: oklch(0.68 0.21 38);
-  --st-font: "Archivo Black", "Arial Black", sans-serif;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.2 0.01 60);
-  --primary-foreground: oklch(0.985 0.005 80);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
+  --st-bg: oklch(0.235 0.011 260);
+  --st-glow: oklch(0.36 0.02 260);
+  --st-edge: oklch(0.16 0.01 260);
+  --st-ink: oklch(0.93 0.012 75);
+  --st-ghost: oklch(0.93 0.012 75 / 16%);
+  --st-accent: oklch(0.5 0.13 42);
+  --st-font: "DM Serif Display", Georgia, serif;
+  /* Midnight Studio: charcoal slate surfaces, chalk text, deep rust for the main action. */
+  --background: oklch(0.235 0.011 260);
+  --foreground: oklch(0.93 0.012 75);
+  --card: oklch(0.275 0.012 260);
+  --card-foreground: oklch(0.93 0.012 75);
+  --popover: oklch(0.275 0.012 260);
+  --popover-foreground: oklch(0.93 0.012 75);
+  --primary: oklch(0.5 0.13 42);
+  --primary-foreground: oklch(0.97 0.008 75);
+  --secondary: oklch(0.32 0.013 260);
+  --secondary-foreground: oklch(0.93 0.012 75);
+  --muted: oklch(0.32 0.013 260);
+  --muted-foreground: oklch(0.74 0.015 75);
+  --accent: oklch(0.34 0.014 260);
+  --accent-foreground: oklch(0.93 0.012 75);
+  --destructive: oklch(0.6 0.19 25);
+  --destructive-foreground: oklch(0.97 0.008 75);
+  --border: oklch(0.93 0.012 75 / 14%);
+  --input: oklch(0.93 0.012 75 / 18%);
+  --ring: oklch(0.64 0.13 42);
+  --chart-1: oklch(0.5 0.13 42);
+  --chart-2: oklch(0.45 0.05 135);
+  --chart-3: oklch(0.35 0.06 262);
+  --chart-4: oklch(0.85 0.02 75);
+  --chart-5: oklch(0.6 0.1 60);
+  --sidebar: oklch(0.21 0.011 260);
+  --sidebar-foreground: oklch(0.93 0.012 75);
+  --sidebar-primary: oklch(0.5 0.13 42);
+  --sidebar-primary-foreground: oklch(0.97 0.008 75);
+  --sidebar-accent: oklch(0.32 0.013 260);
+  --sidebar-accent-foreground: oklch(0.93 0.012 75);
+  --sidebar-border: oklch(0.93 0.012 75 / 14%);
+  --sidebar-ring: oklch(0.64 0.13 42);
 }
 
 .dark {
@@ -173,36 +175,34 @@
 @property --st-bg {
   syntax: "<color>";
   inherits: true;
-  initial-value: #8a8580;
+  initial-value: #1c1f24;
 }
 @property --st-glow {
   syntax: "<color>";
   inherits: true;
-  initial-value: #a9a49f;
+  initial-value: #3a3f48;
 }
 @property --st-edge {
   syntax: "<color>";
   inherits: true;
-  initial-value: #6b6661;
+  initial-value: #0f1114;
 }
 @property --st-ink {
   syntax: "<color>";
   inherits: true;
-  initial-value: #ffffff;
+  initial-value: #ece7e0;
 }
 @property --st-ghost {
   syntax: "<color>";
   inherits: true;
-  initial-value: #ffffff59;
+  initial-value: #ece7e029;
 }
 
 .stage {
-  background: radial-gradient(
-    120% 72% at 50% 40%,
-    var(--st-glow) 0%,
-    var(--st-bg) 46%,
-    var(--st-edge) 100%
-  );
+  /* A spotlight behind the wear, falling off into dark edges, with the foot of the screen dimmed for the controls. */
+  background:
+    linear-gradient(to top, color-mix(in oklab, var(--st-edge) 85%, transparent) 0%, transparent 34%),
+    radial-gradient(105% 62% at 50% 44%, var(--st-glow) 0%, var(--st-bg) 52%, var(--st-edge) 100%);
   color: var(--st-ink);
   transition:
     --st-bg 700ms ease,

@@ -18,6 +18,16 @@ describe("what the admin may save for a wear", () => {
     expect(wearInputSchema.safeParse(valid).success).toBe(true);
   });
 
+  it("accepts every category id the store holds, the demo categories included", () => {
+    for (const categoryId of [
+      "00000000-0000-0000-0000-0000000000a1",
+      "3f2b8c1e-9d4a-4e7b-a1c2-5d6e7f8091ab",
+    ]) {
+      expect(wearInputSchema.safeParse({ ...valid, categoryId }).success).toBe(true);
+    }
+    expect(wearInputSchema.safeParse({ ...valid, categoryId: "none" }).success).toBe(false);
+  });
+
   it("refuses a wear without a name", () => {
     expect(wearInputSchema.safeParse({ ...valid, name: "   " }).success).toBe(false);
   });

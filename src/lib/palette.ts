@@ -1,4 +1,4 @@
-// Turns one garment colour into the look of its screen: a dark stage, a spotlight in the wear's colour, and lettering.
+// Turns one garment colour into the whole look of its screen: background, text and lettering.
 
 export type FontStyle = "bold" | "elegant" | "sport" | "soft";
 export const FONT_STYLES: FontStyle[] = ["bold", "elegant", "sport", "soft"];
@@ -68,25 +68,19 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 const css = (h: number, s: number, l: number, a = 1) =>
   `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%${a < 1 ? ` / ${a}` : ""})`;
 
-// Midnight Studio: every screen is dark. The wear's colour only tints it and lights a spotlight behind the wear.
-const SLATE_HUE = 218; // charcoal slate, used when the wear has no colour of its own (black, white, grey)
-const CHALK = "hsl(34 22% 90%)";
-
-/** Dark stage tinted by the garment's colour, with a spotlight in that colour behind the wear. */
+/** Background in the garment's own colour, with a lighter glow behind it and darker edges. */
 export function paletteFor(color: string): Palette {
-  const { h: rawH, s: rawS, l } = hexToHsl(color);
-  const neutral = rawS < 0.1;
-  const h = neutral ? SLATE_HUE : rawH;
-  const s = neutral ? 0.12 : rawS;
-  // The darker the wear, the brighter its spotlight, so the wear never sinks into the background.
-  const glowL = clamp(0.4 - 0.32 * l, 0.2, 0.38);
+  const { h, s, l } = hexToHsl(color);
+  // Keep near-black and near-white garments visible against their own colour.
+  const bgL = clamp(l, 0.2, 0.86);
+  const isLight = bgL > 0.62;
   return {
-    bg: css(h, Math.min(s, 0.38), 0.12),
-    glow: css(h, Math.min(s, 0.58), glowL),
-    edge: css(h, Math.min(s, 0.3), 0.06),
-    ink: CHALK,
-    ghost: "hsl(34 22% 90% / 0.16)",
-    isLight: false,
+    bg: css(h, s, bgL),
+    glow: css(h, s, clamp(bgL + 0.13, 0, 0.95)),
+    edge: css(h, clamp(s + 0.05, 0, 1), clamp(bgL - 0.11, 0.06, 1)),
+    ink: isLight ? css(h, Math.min(s, 0.3), 0.12) : "hsl(0 0% 100%)",
+    ghost: bgL > 0.8 ? css(h, Math.min(s, 0.3), 0.12, 0.09) : css(0, 0, 1, 0.2 + 0.3 * bgL),
+    isLight,
   };
 }
 

@@ -1,5 +1,5 @@
 // The store's public name and currency, in one place so a rename touches one file.
-export const BRAND = "WEARHAUS";
+export const BRAND = "ZILWIX";
 export const CURRENCY = "₹";
 
 export function formatPrice(value: number): string {

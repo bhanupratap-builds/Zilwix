@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,6 +28,7 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Project rules
@@ -38,3 +40,4 @@ use the editor.
 - Buy now goes through `buyUrl` (`src/lib/links.ts`): the wear's `affiliate_url`, else the fallback search. The affiliate disclaimer text is `AFFILIATE_NOTE` in `src/lib/brand.ts`.
 - Wear and category form rules live in `src/lib/wear-form.ts` with tests in `src/test/wear-form.test.ts`.
 - The start screen (`src/components/store/Start.tsx`) is the first section of the Stage scroller; its category tiles come from the same groups as the rows. A category's picture is `categories.image_url`, uploaded through the same `wears` bucket pipeline (`prepareCover`, `saveCategoryPicture`) and deleted with its category. Why: one picture pipeline and one source of category order.
+- Keep the opening photo and category strip in separate vertical regions; category rows include empty categories with a coming-soon state. Why: photos remain unobstructed and every owner-created category has a working destination.

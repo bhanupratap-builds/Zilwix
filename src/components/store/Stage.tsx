@@ -9,16 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { Link } from "@tanstack/react-router";
-import {
-  ChevronRight,
-  Heart,
-  House,
-  Search,
-  Settings,
-  Share2,
-  ShoppingBag,
-  X,
-} from "lucide-react";
+import { ChevronRight, Heart, House, Search, Settings, Share2, ShoppingBag, X } from "lucide-react";
 import { toast } from "sonner";
 import { buyUrl } from "@/lib/links";
 import { AFFILIATE_NOTE, BRAND, formatPrice } from "@/lib/brand";
@@ -84,7 +75,11 @@ async function shareWear(w: Wear) {
   const url = `${window.location.origin}${window.location.pathname}?wear=${encodeURIComponent(w.id)}`;
   try {
     if (navigator.share) {
-      await navigator.share({ title: `${w.name} — ${BRAND}`, text: `Check out ${w.name} on ${BRAND}`, url });
+      await navigator.share({
+        title: `${w.name} — ${BRAND}`,
+        text: `Check out ${w.name} on ${BRAND}`,
+        url,
+      });
       return;
     }
   } catch (e) {
@@ -133,7 +128,12 @@ function WearActions({
       >
         <Heart className={cn("size-4", on && "fill-current")} />
       </button>
-      <button type="button" aria-label={`Share ${wear.name}`} onClick={() => void shareWear(wear)} className={btn}>
+      <button
+        type="button"
+        aria-label={`Share ${wear.name}`}
+        onClick={() => void shareWear(wear)}
+        className={btn}
+      >
         <Share2 className="size-4" />
       </button>
     </span>
@@ -141,15 +141,13 @@ function WearActions({
 }
 
 /** First row: every wear together. Then one row per category, in the admin's order. Wears with no category go in "More". */
-function groupsOf(store: Store): Group[] {
+export function groupsOf(store: Store): Group[] {
   const known = new Set(store.categories.map((c) => c.id));
-  const groups: Group[] = store.categories
-    .map((c) => ({
-      id: c.id,
-      name: c.name,
-      wears: store.wears.filter((w) => w.categoryId === c.id),
-    }))
-    .filter((g) => g.wears.length > 0);
+  const groups: Group[] = store.categories.map((c) => ({
+    id: c.id,
+    name: c.name,
+    wears: store.wears.filter((w) => w.categoryId === c.id),
+  }));
   const rest = store.wears.filter((w) => !w.categoryId || !known.has(w.categoryId));
   if (rest.length > 0) groups.push({ id: OTHER_ID, name: "More", wears: rest });
   if (store.wears.length === 0) return groups;
@@ -157,7 +155,17 @@ function groupsOf(store: Store): Group[] {
 }
 
 /** The wear's name in giant letters, sized to fill the width of its box. */
-function GhostName({ text, font, className, dir }: { text: string; font: string; className: string; dir: number }) {
+function GhostName({
+  text,
+  font,
+  className,
+  dir,
+}: {
+  text: string;
+  font: string;
+  className: string;
+  dir: number;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const span = useRef<HTMLSpanElement>(null);
 
@@ -201,13 +209,7 @@ function GhostName({ text, font, className, dir }: { text: string; font: string;
 }
 
 /** Rust "Buy now" capsule. Swipe it at least halfway to the right to open the store; a tap only shows a hint. */
-function BuyPill({
-  onBuy,
-  className,
-}: {
-  onBuy: () => void;
-  className?: string;
-}) {
+function BuyPill({ onBuy, className }: { onBuy: () => void; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; moved: boolean } | null>(null);
   const [dx, setDx] = useState(0);
@@ -282,7 +284,10 @@ function BuyPill({
       <span
         className="relative flex items-center"
         aria-hidden="true"
-        style={{ transform: `translateX(${dx}px)`, transition: eased ? "transform 250ms ease" : "none" }}
+        style={{
+          transform: `translateX(${dx}px)`,
+          transition: eased ? "transform 250ms ease" : "none",
+        }}
       >
         {[0, 1, 2].map((i) => (
           <ChevronRight
@@ -348,7 +353,9 @@ function Row({
     (step: number) => {
       if (wears.length === 0) return;
       setDir(step >= 0 ? 1 : -1);
-      setIndex((i) => Math.min(wears.length - 1, Math.max(0, Math.min(i, wears.length - 1) + step)));
+      setIndex((i) =>
+        Math.min(wears.length - 1, Math.max(0, Math.min(i, wears.length - 1) + step)),
+      );
     },
     [wears.length],
   );
@@ -639,10 +646,7 @@ function Row({
               <WearActions wear={active} wished={wished} onWish={onWish} />
             </div>
           </div>
-          <BuyPill
-            onBuy={() => openStore(buyUrl(active))}
-            className="mt-3.5 w-[min(86vw,360px)]"
-          />
+          <BuyPill onBuy={() => openStore(buyUrl(active))} className="mt-3.5 w-[min(86vw,360px)]" />
         </div>
       )}
 
@@ -676,7 +680,10 @@ function Row({
               </div>
             </div>
 
-            <div role="tablist" className="mt-3 grid grid-cols-2 rounded-full border border-stage-ink/15 bg-stage-ink/6 p-1">
+            <div
+              role="tablist"
+              className="mt-3 grid grid-cols-2 rounded-full border border-stage-ink/15 bg-stage-ink/6 p-1"
+            >
               {(["about", "details"] as const).map((t) => (
                 <button
                   key={t}
@@ -778,7 +785,10 @@ export function Stage({
   const shownStore = useMemo(() => {
     if (!q) return store;
     const catOf = (w: Wear) => store.categories.find((c) => c.id === w.categoryId)?.name ?? "More";
-    return { ...store, wears: store.wears.filter((w) => `${w.name} ${catOf(w)}`.toLowerCase().includes(q)) };
+    return {
+      ...store,
+      wears: store.wears.filter((w) => `${w.name} ${catOf(w)}`.toLowerCase().includes(q)),
+    };
   }, [store, q]);
   const groups = useMemo(() => groupsOf(shownStore), [shownStore]);
   const [current, setCurrent] = useState(0);
@@ -978,26 +988,40 @@ export function Stage({
             onCat(id === OTHER_ID ? null : id);
           }}
         />
-        {groups.map((g, i) => (
-          <Row
-            key={g.id}
-            group={g}
-            catName={catName}
-            openId={openGroup === i ? openId : undefined}
-            isCurrent={!onStart && i === current}
-            sectionRef={(el) => {
-              rowEls.current[i] = el;
-            }}
-            onOpen={(id) => {
-              setOpenRow(id ? i : null);
-              onOpen(id);
-            }}
-            wished={wished}
-            onAdd={onAdd}
-            onWish={onWish}
-            onTone={setTone}
-          />
-        ))}
+        {groups.map((g, i) =>
+          g.wears.length === 0 ? (
+            <section
+              key={g.id}
+              ref={(el) => {
+                rowEls.current[i] = el;
+              }}
+              aria-label={g.name}
+              className="flex h-dvh shrink-0 snap-start snap-always flex-col items-center justify-center gap-3 px-6 text-center"
+            >
+              <h2 className="font-display text-4xl">{g.name}</h2>
+              <p className="text-sm text-muted-foreground">New wears coming soon.</p>
+            </section>
+          ) : (
+            <Row
+              key={g.id}
+              group={g}
+              catName={catName}
+              openId={openGroup === i ? openId : undefined}
+              isCurrent={!onStart && i === current}
+              sectionRef={(el) => {
+                rowEls.current[i] = el;
+              }}
+              onOpen={(id) => {
+                setOpenRow(id ? i : null);
+                onOpen(id);
+              }}
+              wished={wished}
+              onAdd={onAdd}
+              onWish={onWish}
+              onTone={setTone}
+            />
+          ),
+        )}
         {groups.length === 0 && (
           <div className="flex h-dvh items-center justify-center px-6 text-center">
             <p className="text-sm font-semibold opacity-80">
@@ -1045,4 +1069,4 @@ export function Stage({
       </nav>
     </main>
   );
-                                            }
+}

@@ -70,16 +70,16 @@ export function Start({ sectionRef, tiles, onShopAll, onPick }: StartProps) {
           <h2 className="px-5 text-[10px] font-bold uppercase tracking-[0.32em] opacity-75 md:px-12">
             Shop by category
           </h2>
-          <ul className="mt-2.5 flex gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:px-12">
+          <ul className="mt-2.5 grid grid-cols-2 auto-rows-[min(16dvh,180px)] gap-3 px-5 md:max-w-xl md:px-12">
             {tiles.map((t) => {
               const look = t.fallback ? paletteFor(t.fallback.color) : null;
               return (
-                <li key={t.id} className="shrink-0">
+                <li key={t.id} className="min-w-0">
                   <button
                     type="button"
                     onClick={() => onPick(t.id)}
                     aria-label={`Shop ${t.name}, ${t.count} ${t.count === 1 ? "wear" : "wears"}`}
-                    className="group relative isolate block aspect-[4/5] h-[min(27dvh,230px)] overflow-hidden rounded-2xl border border-foreground/15 text-left outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
+                    className="group relative isolate block size-full overflow-hidden rounded-2xl border border-foreground/15 text-left outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
                   >
                     {t.imageUrl ? (
                       <img
